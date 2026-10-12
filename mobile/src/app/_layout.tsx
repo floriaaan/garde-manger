@@ -10,6 +10,7 @@ import { AuthBackgroundFrame } from '../presentation/identity/auth-background-fr
 import { ConfettiHost } from '../presentation/shared/confetti.js'
 import { ThemeProvider } from '../presentation/shared/theme-provider.js'
 import { ToastHost } from '../presentation/shared/toast.js'
+import { NetworkStatusBanner } from '../presentation/shared/network-status-banner.js'
 import { ErrorBoundary } from '../presentation/shared/error-boundary.js'
 import { AppleSubscriptionProvider } from '../application/settings/apple-subscription-context.js'
 import { applePurchases } from '../../providers/apple-purchases.js'
@@ -87,6 +88,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
+        <NetworkStatusBanner />
         <QueryClientProvider client={queryClient}>
           <ConnectorProvider connector={connector}>
             <AppleSubscriptionProvider purchases={applePurchases}>
