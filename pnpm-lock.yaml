@@ -306,9 +306,15 @@ importers:
       '@tamagui/metro-plugin':
         specifier: ^2.7.7
         version: 2.7.7(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(supports-color@10.2.2)
+      '@tanstack/query-async-storage-persister':
+        specifier: 5.102.4
+        version: 5.102.4
       '@tanstack/react-query':
         specifier: ^5.102.4
         version: 5.102.4(react@19.2.3)
+      '@tanstack/react-query-persist-client':
+        specifier: 5.102.4
+        version: 5.102.4(@tanstack/react-query@5.102.4(react@19.2.3))(react@19.2.3)
       babel-preset-expo:
         specifier: ~57.0.9
         version: 57.0.9(@babel/core@7.29.7(supports-color@10.2.2))(@babel/runtime@7.29.7)(expo@57.0.17)(react-refresh@0.14.2)(supports-color@10.2.2)
@@ -4360,11 +4366,23 @@ packages:
     resolution: {integrity: sha512-w1+YvwmTkwt5n8yUqEH3IWZ9DsmorCZW/EQ3KYHnqEgIkOZpH54NvW6/Epq3Dzb8H0ifIeYX8PExvrNLIH5FIA==}
     engines: {node: '>=20.19'}
 
+  '@tanstack/query-async-storage-persister@5.102.4':
+    resolution: {integrity: sha512-GQWt2aBiwyVhx4O7CACl9hPdwPmB+yey+h+zJIefkmawrKsxFKyBoFyGEzYK/Vorx7xs4Ee3dATXAwL9MUOrwA==}
+
   '@tanstack/query-core@5.102.4':
     resolution: {integrity: sha512-6eXkL+KFyVAZdpKoThCjPQQylZK8/ZOMYTJEVoPtHLkLs2PYks6vUiim9qzgvFXakSkRIAZwAZTeZLIJmpgRpQ==}
 
   '@tanstack/query-core@5.103.1':
     resolution: {integrity: sha512-rms8HqTGp6zA00dM+cUQ2eBcgzNJefuu5CAMB37i/6MiGT1zulPOytCFu2a0qjLqVR2n1jENPj9woqFQNuCzWA==}
+
+  '@tanstack/query-persist-client-core@5.102.4':
+    resolution: {integrity: sha512-o2lIjZf+tUYdcw6dtUEHU1fINbFpg6qLSE7TS1yYRB4ufWG1u0Ry4/1PJZROV+iZ0Tm5JAqjuzM1pYItxApj9A==}
+
+  '@tanstack/react-query-persist-client@5.102.4':
+    resolution: {integrity: sha512-/COhUrQWFibfBIR5wCVmwYyb4ZsIZhyoyhF/iPeBbX9b/8xefonw3stfubdELSI1VEVfwT7qFXgvTGo1PDlbGQ==}
+    peerDependencies:
+      '@tanstack/react-query': ^5.102.4
+      react: ^18 || ^19
 
   '@tanstack/react-query@5.102.4':
     resolution: {integrity: sha512-Cn6X2eqFHjCtA/sfM/3eiT6/YmcPqo30twNHUlqkfz9LBqRzdt8GN/mFMWXn/qTacYUo3d4nycMzn3LWZmJ7MQ==}
@@ -16018,9 +16036,24 @@ snapshots:
 
   '@tanstack/history@1.162.5': {}
 
+  '@tanstack/query-async-storage-persister@5.102.4':
+    dependencies:
+      '@tanstack/query-core': 5.102.4
+      '@tanstack/query-persist-client-core': 5.102.4
+
   '@tanstack/query-core@5.102.4': {}
 
   '@tanstack/query-core@5.103.1': {}
+
+  '@tanstack/query-persist-client-core@5.102.4':
+    dependencies:
+      '@tanstack/query-core': 5.102.4
+
+  '@tanstack/react-query-persist-client@5.102.4(@tanstack/react-query@5.102.4(react@19.2.3))(react@19.2.3)':
+    dependencies:
+      '@tanstack/query-persist-client-core': 5.102.4
+      '@tanstack/react-query': 5.102.4(react@19.2.3)
+      react: 19.2.3
 
   '@tanstack/react-query@5.102.4(react@19.2.3)':
     dependencies:
