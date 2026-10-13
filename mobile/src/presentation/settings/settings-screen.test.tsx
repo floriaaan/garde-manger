@@ -70,6 +70,12 @@ test('opens product feedback from an accessible Settings entry', async () => {
   expect(router.push).toHaveBeenCalledWith('/feedback')
 })
 
+test('synchronization details remain reachable after the network banner disappears', async () => {
+  await renderAuthenticated()
+  await fireEvent.press(screen.getByTestId('settings-sync'))
+  expect(router.push).toHaveBeenCalledWith('/pending-actions')
+})
+
 test('shows the app version in the À propos line', async () => {
   await renderAuthenticated()
 

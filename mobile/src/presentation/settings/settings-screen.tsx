@@ -15,6 +15,7 @@ import {
     HomeIcon,
   BellIcon,
   LogOutIcon,
+  RefreshIcon,
     ServerIcon,
   SettingsIcon,
   SparklesIcon,
@@ -276,6 +277,9 @@ export function SettingsScreen() {
           palette={palette}
           onPress={() => router.push('/server-info')}
         />
+        <PillButton testID="settings-sync" label={t('sync.progress')} accessibilityLabel={t('sync.open_summary')}
+          palette={palette} tone="quiet" size="dense" icon={(color) => <RefreshIcon size={14} color={color} />}
+          onPress={() => router.push('/pending-actions')} />
       </YStack>
 
       {household.data ? (
