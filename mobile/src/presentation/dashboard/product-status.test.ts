@@ -63,7 +63,7 @@ test('the "dépassé" window is exactly the products a past date already lost', 
 })
 
 test('every window carries the label the card and the filter pill both show', () => {
-  expect(EXPIRY_WINDOW_LABELS.week).toBe('Cette semaine')
+  expect(EXPIRY_WINDOW_LABELS.week).toBe('7 prochains jours')
   expect(EXPIRY_WINDOW_LABELS.expired).toBe('Dates dépassées')
 })
 
