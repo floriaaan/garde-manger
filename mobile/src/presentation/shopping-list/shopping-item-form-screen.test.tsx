@@ -45,7 +45,7 @@ test('an empty name shows an inline error and does not submit', async () => {
   await fireEvent.changeText(screen.getByTestId('shopping-item-form-unit'), 'kg')
   await fireEvent.press(screen.getByTestId('shopping-item-form-submit'))
 
-  await waitFor(() => expect(screen.getByText('Le nom est requis.')).toBeTruthy())
+  await waitFor(() => expect(screen.getByText('Saisis un nom.')).toBeTruthy())
   expect(onSuccess).not.toHaveBeenCalled()
 })
 

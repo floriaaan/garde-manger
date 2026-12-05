@@ -79,6 +79,7 @@ export function ReceiptItemRow({
   }
 
   const summary = [
+    item.expiresAtEstimated && item.expiresAt.trim() ? t('receipt.estimated_date') : null,
     item.quantity.trim().length > 0 ? `${item.quantity} ${item.unit}`.trim() : null,
     LOCATION_LABELS[item.location],
     showPrice && item.price.trim().length > 0 ? `${item.price} €` : null,
