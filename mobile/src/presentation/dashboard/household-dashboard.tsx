@@ -76,7 +76,7 @@ import { useTranslation } from '../../i18n/index.js'
  *   when that exists.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, Image, type ImageSourcePropType, type ScrollView } from 'react-native'
+import { Animated, Image, type ImageSourcePropType, type ScrollViewInstance } from 'react-native'
 import { Pressable } from '../shared/pressable.js'
 import {
   ChefHatIcon,
@@ -269,7 +269,7 @@ const pendingTasks = activeJobs + useReviewableDraftsQuery().length
    * waits for the household read: the tour explains a foyer's dashboard, and
    * until we know there is one there is nothing to explain.
    */
-  const scrollRef = useRef<ScrollView | null>(null)
+  const scrollRef = useRef<ScrollViewInstance | null>(null)
   const scrollOffset = useRef(0)
   const tour = useFirstRunTour(Boolean(householdQuery.data))
 

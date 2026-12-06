@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { ActivityIndicator, Animated, FlatList } from 'react-native'
+import { ActivityIndicator, Animated, FlatList, type FlatListInstance } from 'react-native'
 import { router } from 'expo-router'
 import { showToast } from '../../application/shared/toast.js'
 import { useConnectivity } from '../../application/shared/use-connectivity.js'
@@ -154,7 +154,7 @@ export function PendingActionsScreen() {
   })
   const layout = useAppShellLayout({ kind: 'modal' })
   const [filter, setFilter] = useState<Filter>('all')
-  const list = useRef<FlatList<QueuedMutation>>(null)
+  const list = useRef<FlatListInstance>(null)
   const entries = actions.data ?? []
   const pending = entries.filter((entry) => !entry.error)
   const failed = entries.filter((entry) => entry.error)
