@@ -1,3 +1,8 @@
+import type {
+  ListShoppingRoutines,
+  SetShoppingRoutine,
+} from '#application/shopping-list/shopping-routines.use-case'
+import type { ShoppingRoutineRepository } from '#domain/shopping-list/interfaces/shopping-routine-repository.interface'
 import type { ListShoppingItems } from '#application/shopping-list/list-shopping-items.use-case'
 import type { CreateShoppingItem } from '#application/shopping-list/create-shopping-item.use-case'
 import type { UpdateShoppingItem } from '#application/shopping-list/update-shopping-item.use-case'
@@ -9,6 +14,28 @@ export default class ShoppingListProvider {
   constructor(protected app: ApplicationService) {}
 
   register() {
+    this.app.container.singleton('shoppingList.routines', async () => {
+      const { LucidShoppingRoutineRepository } =
+        await import('#infrastructure/database/shopping-list/shopping-routine.repository')
+      return new LucidShoppingRoutineRepository()
+    })
+
+    this.app.container.bind('shoppingList.listRoutines', async (resolver) => {
+      const { ListShoppingRoutines } =
+        await import('#application/shopping-list/shopping-routines.use-case')
+      return new ListShoppingRoutines(await resolver.make('shoppingList.routines'))
+    })
+
+    this.app.container.bind('shoppingList.setRoutine', async (resolver) => {
+      const { SetShoppingRoutine } =
+        await import('#application/shopping-list/shopping-routines.use-case')
+      return new SetShoppingRoutine(
+        await resolver.make('shoppingList.routines'),
+        await resolver.make('shoppingList.items'),
+        await resolver.make('shared.clock'),
+      )
+    })
+
     this.app.container.bind('shoppingList.listShoppingItems', async (resolver) => {
       const { ListShoppingItems } =
         await import('#application/shopping-list/list-shopping-items.use-case')
@@ -50,6 +77,9 @@ export default class ShoppingListProvider {
 
 declare module '@adonisjs/core/types' {
   interface ContainerBindings {
+    'shoppingList.routines': ShoppingRoutineRepository
+    'shoppingList.listRoutines': ListShoppingRoutines
+    'shoppingList.setRoutine': SetShoppingRoutine
     'shoppingList.listShoppingItems': ListShoppingItems
     'shoppingList.createShoppingItem': CreateShoppingItem
     'shoppingList.updateShoppingItem': UpdateShoppingItem

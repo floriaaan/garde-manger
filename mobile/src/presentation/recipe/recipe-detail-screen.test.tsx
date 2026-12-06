@@ -74,6 +74,9 @@ test('only the ingredients the foyer lacks are pushed onto the shopping list', a
   await waitFor(() => expect(screen.getByTestId('recipe-owned')).toBeTruthy())
 
   fireEvent.press(screen.getByTestId('recipe-add-missing'))
+  await screen.findByText('Vérifier les ingrédients à acheter')
+  expect(await connector.getShoppingItems()).toHaveLength(before)
+  fireEvent.press(await screen.findByText('Ajouter à la liste'))
 
   await waitFor(async () => {
     const items = await connector.getShoppingItems()
