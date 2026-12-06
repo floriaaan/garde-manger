@@ -37,7 +37,7 @@ const tabGroup = {
 }
 
 test('a stack screen at the root is reachable from a tab', async () => {
-  const app = renderRouter(
+  const app = await renderRouter(
     {
       _layout: () => <Stack screenOptions={{ headerShown: false }} />,
       ...tabGroup,

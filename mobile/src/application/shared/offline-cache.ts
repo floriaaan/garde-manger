@@ -83,7 +83,7 @@ export async function startOfflineCache(
           clientState: {
             mutations: [],
             queries: cache.clientState.queries.map((query) => ({
-              queryKey: query.queryKey, queryHash: query.queryHash,
+              queryKey: query.queryKey, queryHash: query.queryHash, dehydratedAt: query.dehydratedAt,
               state: {
                 ...query.state, status: 'success', fetchStatus: 'idle',
                 error: null, fetchFailureReason: null, fetchMeta: null,

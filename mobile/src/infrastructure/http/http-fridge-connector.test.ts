@@ -27,17 +27,27 @@ jest.mock('../auth/auth-client.js', () => ({
 }))
 
 // `expo-file-system`'s real `File` implements `Blob` via a native binding
-// that jest can't reproduce — its jest-environment stand-in isn't a real
-// `Blob` instance, and Node's own `FormData.append(name, value, filename)`
-// (the 3-arg form the receipt enqueue uses) strictly rejects anything that isn't
-// one. Swapped for an actual `Blob` here so the test exercises
-// `HttpFridgeConnector`'s own wiring rather than expo-file-system's.
+// that jest can't reproduce — its Jest stand-in isn't a real
+// `Blob` instance. Supply a real Blob so multipart tests exercise the connector.
 jest.mock('expo-file-system', () => ({
   File: jest.fn().mockImplementation(() => new Blob(['fake-image-bytes'], { type: 'image/jpeg' })),
 }))
 
 const signInEmailMock = authClient.signIn.email as jest.Mock
 const originalFetch = globalThis.fetch
+const originalFormData = globalThis.FormData
+
+beforeAll(() => {
+  // Expo augments the process's FormData prototype in other Jest suites.
+  // Patch a fresh React Native FormData subclass with the matching storage.
+  const NativeFormData = jest.requireActual('react-native/Libraries/Network/FormData').default
+  const { installFormDataPatch } = jest.requireActual('expo/src/winter/FormData')
+  globalThis.FormData = installFormDataPatch(class extends NativeFormData {})
+})
+
+afterAll(() => {
+  globalThis.FormData = originalFormData
+})
 
 afterEach(() => {
   setLocaleOverride(null)
@@ -209,7 +219,7 @@ test('getShoppingItems() rejects a failed read instead of reporting an empty lis
     json: () => Promise.resolve({ error: { type: 'server_error', message: 'Liste indisponible' } }),
   }) as unknown as typeof fetch
   try {
-    await expect(new HttpFridgeConnector().getShoppingItems()).rejects.toThrow('Liste indisponible')
+    await expect(new HttpFridgeConnector().getShoppingItems()).rejects.toThrow('Le serveur est temporairement indisponible.')
   } finally {
     globalThis.fetch = originalFetch
   }

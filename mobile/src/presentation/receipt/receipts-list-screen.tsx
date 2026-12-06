@@ -106,7 +106,7 @@ export function ReceiptsListScreen() {
                 palette={palette}
               />
             </YStack>
-          ) : null
+          ) : undefined
         }
       />
     </AppShell>

@@ -34,7 +34,7 @@ export function PantryLoader({ palette, label: providedLabel, testID }: {
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(progress, { toValue: 1, duration: 850, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
       Animated.timing(progress, { toValue: 0, duration: 850, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
-    ]), { resetBeforeIteration: false })
+    ]), { iterations: -1, resetBeforeIteration: false })
     loop.start()
     return () => loop.stop()
   }, [progress, reduced, focused, foreground])

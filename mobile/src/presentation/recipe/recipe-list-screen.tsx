@@ -277,7 +277,7 @@ export function RecipeListScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={pullToRefreshControl(refresh, palette)}
           ListHeaderComponent={
-            recipesQuery.isLoadingError ? null : (
+            recipesQuery.isLoadingError ? undefined : (
               <YStack>
                 {tonight.length > 0 ? (
                   <YStack marginBottom="$5">

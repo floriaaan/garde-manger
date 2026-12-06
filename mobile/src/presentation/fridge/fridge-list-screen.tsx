@@ -540,7 +540,7 @@ export function FridgeListScreen({
                   <CabinetError palette={palette} onRetry={() => products.refetch()} />
                 ) : isEmpty ? (
                   <EmptyFridge search={search} palette={palette} />
-                ) : null
+                ) : undefined
               }
             />
           </FridgeCabinet>

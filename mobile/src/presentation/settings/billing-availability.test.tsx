@@ -112,7 +112,7 @@ describe('native StoreKit (iOS)', () => {
   })
 
   test('iOS keeps restoration separate from the two legal links and preserves their destinations', async () => {
-    const openURL = jest.spyOn(NativeLinking, 'openURL').mockResolvedValue(true)
+    const openURL = jest.spyOn(NativeLinking, 'openURL').mockResolvedValue(undefined)
     await renderWith(<SubscriptionScreen />, spentFree)
     await waitFor(() => expect(screen.getByTestId('subscription-legal-links')).toBeTruthy())
     await fireEvent.press(screen.getByTestId('subscription-restore'))

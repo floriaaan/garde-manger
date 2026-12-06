@@ -364,7 +364,7 @@ const dark: SoftPalette = {
 export const lightPaletteForTests: SoftPalette = light
 
 /** The palette for a scheme, for the few callers that resolve one outside a component tree. */
-export function paletteFor(scheme: ColorSchemeName): SoftPalette {
+export function paletteFor(scheme: ColorSchemeName | null): SoftPalette {
   return scheme === 'dark' ? dark : light
 }
 
