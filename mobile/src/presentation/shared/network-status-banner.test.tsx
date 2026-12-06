@@ -19,6 +19,11 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
 
 Reanimated.setUpTests()
 
+// Jest loads Reanimated's native helper while TypeScript resolves its web stub.
+const getAnimatedStyle = Reanimated.getAnimatedStyle as unknown as (
+  view: ReturnType<typeof screen.getByTestId>,
+) => { height: number }
+
 beforeEach(() => {
   jest.useFakeTimers()
   jest.mocked(useConnectivity).mockReturnValue(undefined)
@@ -99,7 +104,7 @@ test('Reduce Motion makes opening and closing immediate after measurement', asyn
   await measure()
   // Shared styles commit on the next UI frame, with no timed interpolation.
   await act(() => { jest.advanceTimersByTime(17) })
-  expect(screen.getByTestId('network-status-region')).toHaveAnimatedStyle({ height: 110 })
+  expect(getAnimatedStyle(screen.getByTestId('network-status-region')).height).toBe(110)
   expect(screen.getByRole('status')).toHaveTextContent(/Hors connexion/)
   jest.mocked(useConnectivity).mockReturnValue(true)
   await view.rerender(ui())
@@ -113,11 +118,11 @@ test('height progresses between measured endpoints instead of jumping', async ()
   const view = await render(<ThemeProvider><NetworkStatusBanner /></ThemeProvider>)
   await measure()
   await act(() => { jest.advanceTimersByTime(120) })
-  const { height } = Reanimated.getAnimatedStyle(screen.getByTestId('network-status-region'))
+  const { height } = getAnimatedStyle(screen.getByTestId('network-status-region'))
   expect(height).toBeGreaterThan(0)
   expect(height).toBeLessThan(110)
   await act(() => { jest.advanceTimersByTime(200) })
-  expect(screen.getByTestId('network-status-region')).toHaveAnimatedStyle({ height: 110 })
+  expect(getAnimatedStyle(screen.getByTestId('network-status-region')).height).toBe(110)
   await view.unmount()
 })
 

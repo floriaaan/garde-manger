@@ -228,7 +228,7 @@ export function PendingActionsScreen() {
           `${entry.scope.server}:${entry.scope.userId}:${entry.scope.householdId}:${entry.id}`}
           contentContainerStyle={{ ...shellContentStyle(layout), paddingTop: 0, flexGrow: 1 }}
           ListHeaderComponent={entries.length > 0 && pending.length === 0 ? <Text fontSize={13} lineHeight={19}
-            color={palette.inkSecondary} marginBottom="$2">{t('sync.needs_attention')}</Text> : null}
+            color={palette.inkSecondary} marginBottom="$2">{t('sync.needs_attention')}</Text> : undefined}
           ItemSeparatorComponent={() => <YStack height={24} />}
           renderItem={({ item, index }) => <ActionRow entry={item} index={index}
             onCancel={() => setSelected(item)} disabled={cancellation.isPending || retry.isPending || preview.isPending || actions.status.storageUnavailable}

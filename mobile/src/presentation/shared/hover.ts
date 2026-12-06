@@ -137,7 +137,7 @@ export function useBlobDrift({ rangeX = BLOB_DRIFT_X_RANGE, amplitudeY = BLOB_DR
         Animated.timing(progress, { toValue: 0, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ]),
       // Resume a paused shared background from its current value.
-      { resetBeforeIteration: false },
+      { iterations: -1, resetBeforeIteration: false },
     )
     loop.start()
     return () => loop.stop()

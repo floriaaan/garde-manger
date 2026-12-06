@@ -83,7 +83,7 @@ test('shows the app version in the À propos line', async () => {
 })
 
 test('links to the privacy policy and the terms of use (App Store 5.1.1(i))', async () => {
-  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
   await renderAuthenticated()
 
   await waitFor(() => expect(screen.getByTestId('settings-privacy-policy')).toBeTruthy())

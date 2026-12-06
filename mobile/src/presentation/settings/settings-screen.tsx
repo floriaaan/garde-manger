@@ -12,16 +12,15 @@ import { useHint } from '../shared/hint-bubble.js'
 import { usePullToRefresh } from '../shared/pull-to-refresh.js'
 import { useSoftPalette, type SoftPalette } from '../dashboard/soft-palette.js'
 import {
-    HomeIcon,
+  HomeIcon,
   BellIcon,
   LogOutIcon,
   RefreshIcon,
-    ServerIcon,
+  ServerIcon,
   SettingsIcon,
   SparklesIcon,
-    BadgeCheckIcon,
+  BadgeCheckIcon,
   WalletIcon,
-  RefreshIcon,
   MessageSquareIcon,
 } from '../dashboard/dashboard-icons.js'
 import { armFirstRunTour } from '../onboarding/use-first-run-tour.js'

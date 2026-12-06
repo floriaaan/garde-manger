@@ -10,6 +10,8 @@ allowBuilds:
   # --frozen-lockfile` fails the Docker build outright.
   '@embedded-postgres/linux-arm64': false
   '@google/genai': false
+  # Use the platform-specific prebuilt binaries already in the lockfile.
+  '@parcel/watcher': false
   '@swc/core': true
   esbuild: true
   protobufjs: false
