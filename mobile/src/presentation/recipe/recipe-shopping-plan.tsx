@@ -36,6 +36,7 @@ export function RecipeShoppingPlan({
   const create = useCreateShoppingItemMutation()
   const client = useQueryClient()
   const lock = useRef(false)
+  const [openedAt] = useState(Date.now)
   const [selected, setSelected] = useState<string[]>([])
   const [chooseRecipes, setChooseRecipes] = useState(false)
   const [draft, setDraft] = useState<DraftLine[] | null>(null)
@@ -47,7 +48,7 @@ export function RecipeShoppingPlan({
     products,
     shopping.data ?? [],
     t("recipe.unit"),
-    Date.now(),
+    openedAt,
   ).map((item, id) => ({ ...item, id, amount: String(item.amount) }))
   const valid = lines.every((line) => /^[0-9]+$/.test(line.amount.trim()) &&
     Number(line.amount) <= 2_147_483_647 && Quantity.create(Number(line.amount), line.unit).ok &&
