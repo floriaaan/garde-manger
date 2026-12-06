@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Animated, type ScrollView } from 'react-native'
+import { Animated, type ScrollViewInstance } from 'react-native'
 import { ThemeProvider } from '../shared/theme-provider.js'
 import { FirstRunTour } from './first-run-tour.js'
 
@@ -23,7 +23,7 @@ async function renderTour() {
   await render(
     <ThemeProvider>
       <FirstRunTour
-        scrollRef={{ current: { scrollTo } as unknown as ScrollView }}
+        scrollRef={{ current: { scrollTo } as unknown as ScrollViewInstance }}
         scrollOffset={{ current: 0 }}
         {...callbacks}
       />

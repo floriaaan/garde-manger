@@ -15,7 +15,7 @@
 import { renderRouter, act, waitFor } from 'expo-router/testing-library'
 import { router, Stack } from 'expo-router'
 import { Text } from 'react-native'
-import { NativeTabs } from 'expo-router/unstable-native-tabs'
+import { NativeTabs } from 'expo-router/native-tabs'
 
 function TabsLayout() {
   return (

@@ -14,7 +14,7 @@
  * metrics, the two tiles and the FAB are.
  */
 import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from 'react'
-import { View } from 'react-native'
+import { View, type ViewInstance } from 'react-native'
 
 export type TourAnchorId = 'hero' | 'stats' | 'navcards' | 'fab'
 
@@ -28,7 +28,7 @@ export interface AnchorBox {
 interface TourAnchorRegistry {
   /** Measures on demand rather than caching: the dashboard scrolls, and a cached box would point at where the card used to be. */
   measure: (id: TourAnchorId) => Promise<AnchorBox | null>
-  register: (id: TourAnchorId, view: View | null) => void
+  register: (id: TourAnchorId, view: ViewInstance | null) => void
 }
 
 const noop: TourAnchorRegistry = {
@@ -39,9 +39,9 @@ const noop: TourAnchorRegistry = {
 const TourAnchorContext = createContext<TourAnchorRegistry>(noop)
 
 export function TourAnchorProvider({ children }: { children: ReactNode }) {
-  const views = useRef(new Map<TourAnchorId, View>())
+  const views = useRef(new Map<TourAnchorId, ViewInstance>())
 
-  const register = useCallback((id: TourAnchorId, view: View | null) => {
+  const register = useCallback((id: TourAnchorId, view: ViewInstance | null) => {
     if (view) views.current.set(id, view)
     else views.current.delete(id)
   }, [])

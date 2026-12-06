@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode, Ref } from 'react'
-import { Platform, TextInput, View, type TextInputProps } from 'react-native'
+import { Platform, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native'
 import { Text, YStack } from '../shared/tamagui-typed.js'
 import { useSoftPalette } from '../dashboard/soft-palette.js'
 import { Pressable } from '../shared/pressable.js'
@@ -16,7 +16,7 @@ export function AuthField({
   ...inputProps
 }: TextInputProps & {
   label: string
-  ref?: Ref<TextInput>
+  ref?: Ref<TextInputInstance>
   /** Tinted label ink for callers placing the field on a colored surface. */
   labelColor?: string
   testID?: string

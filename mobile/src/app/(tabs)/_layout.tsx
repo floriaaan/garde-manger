@@ -1,6 +1,6 @@
 import { useTranslation } from '../../i18n/index.js'
 import { Redirect, Tabs } from 'expo-router'
-import { NativeTabs } from 'expo-router/unstable-native-tabs'
+import { NativeTabs } from 'expo-router/native-tabs'
 import { useSessionQuery } from '../../application/identity/session.query.js'
 import { useHouseholdQuery } from '../../application/identity/household.query.js'
 import { useHasSeenWelcome } from '../../presentation/welcome/use-welcome-seen.js'

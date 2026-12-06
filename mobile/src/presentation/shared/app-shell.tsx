@@ -31,7 +31,7 @@ import { useTranslation, t } from '../../i18n/index.js'
  *   inside it offers a way out of a sheet that only Fermer should close.
  */
 import { useState } from 'react'
-import { Animated, Platform, Pressable, ScrollView, useWindowDimensions } from 'react-native'
+import { Animated, Platform, Pressable, ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BlurView } from 'expo-blur'
 import { router } from 'expo-router'
@@ -142,7 +142,7 @@ export interface AppShellProps {
    * offset the window rectangle was measured at. Both are optional and inert
    * for every other screen.
    */
-  scrollRef?: React.RefObject<ScrollView | null>
+  scrollRef?: React.RefObject<ScrollViewInstance | null>
   onScrollOffset?: (offset: number) => void
   children: React.ReactNode
 }

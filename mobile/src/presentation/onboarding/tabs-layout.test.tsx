@@ -16,7 +16,7 @@ jest.mock('expo-router', () => ({
   Stack: jest.fn(() => null),
   Tabs: Object.assign(jest.fn(() => null), { Screen: jest.fn(() => null) }),
 }))
-jest.mock('expo-router/unstable-native-tabs', () => ({ NativeTabs: jest.fn(() => null) }))
+jest.mock('expo-router/native-tabs', () => ({ NativeTabs: jest.fn(() => null) }))
 jest.mock('../welcome/use-welcome-seen.js', () => ({ useHasSeenWelcome: () => true }))
 jest.mock('../shared/app-shell.js', () => ({ USES_NATIVE_TABS: false }))
 jest.mock('../shared/boot-splash.js', () => ({ BootSplash: jest.fn(() => null) }))
