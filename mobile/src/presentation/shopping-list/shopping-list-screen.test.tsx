@@ -6,6 +6,14 @@ import { FakeFridgeConnector } from '../../infrastructure/fake/fake-fridge-conne
 import { ThemeProvider } from '../shared/theme-provider.js'
 import { ShoppingListScreen } from './shopping-list-screen.js'
 
+jest.mock('react-native-gesture-handler', () => ({
+  Pressable: jest.requireActual('react-native').Pressable,
+}))
+jest.mock('react-native-reanimated', () => ({
+  useAnimatedReaction: jest.fn(),
+  runOnJS: (callback: unknown) => callback,
+}))
+
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
  useFocusEffect: jest.fn(),
@@ -142,7 +150,8 @@ test('pull-to-refresh syncs with Home Assistant before reloading the list', asyn
   const syncSpy = jest.spyOn(connector, 'syncShoppingListWithHa')
   await renderScreen(connector)
 
-  const refreshControl = await screen.findByTestId('shopping-list-refresh-control')
+  await screen.findByTestId('shopping-row-fake-item-1')
+  const refreshControl = screen.getByTestId('shopping-list-refresh-control')
   await act(async () => {
     refreshControl.props.onRefresh()
   })
@@ -158,7 +167,8 @@ test('a sync failure does not block the list from reloading', async () => {
   })
   await renderScreen(connector)
 
-  const refreshControl = await screen.findByTestId('shopping-list-refresh-control')
+  await screen.findByTestId('shopping-row-fake-item-1')
+  const refreshControl = screen.getByTestId('shopping-list-refresh-control')
   await act(async () => {
     refreshControl.props.onRefresh()
   })
