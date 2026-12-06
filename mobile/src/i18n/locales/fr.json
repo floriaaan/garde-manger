@@ -1363,6 +1363,15 @@
     "pin": "Épingler",
     "unpin": "Désépingler",
     "mute": "Couper les suggestions",
-    "unmute": "Réactiver les suggestions"
+    "unmute": "Réactiver les suggestions",
+    "open_drive": "Préparer un Drive",
+    "close_drive": "Fermer l’export Drive",
+    "choose_drive": "Choisis une enseigne.",
+    "manual_drive": "Copie la liste, puis choisis ton magasin et ajoute les articles sur le site de l’enseigne.",
+    "copy": "Copier la liste",
+    "visit_drive": "Ouvrir {{name}}",
+    "copied": "Liste copiée.",
+    "copy_failed": "Copie impossible. Sélectionne le texte pour le copier.",
+    "open_failed": "Le site ne s’est pas ouvert. Réessaie."
   }
 }
