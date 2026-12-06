@@ -83,6 +83,7 @@ import type { ShoppingItem } from '../../domain/shopping-list/shopping-item.js'
 import { useHouseholdQuery } from "../../application/identity/household.query.js"
 import { ShoppingSuggestions } from "./shopping-suggestions.js"
 import { shoppingRoutinesKey } from "../../application/shopping-list/shopping-routines.query.js"
+import { DriveExport } from "./drive-export.js"
 
 export function ShoppingListScreen() {
   const { t } = useTranslation()
@@ -260,7 +261,10 @@ export function ShoppingListScreen() {
       ) : null}
 
       {household && itemsQuery.isSuccess && (
-        <ShoppingSuggestions key={household.id} items={items} householdId={household.id} palette={palette} />
+        <>
+          <ShoppingSuggestions key={household.id} items={items} householdId={household.id} palette={palette} />
+          <DriveExport key={`drive-${household.id}`} items={unchecked} householdId={household.id} palette={palette} />
+        </>
       )}
 
       {checked.length > 0 ? (

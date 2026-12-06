@@ -1324,6 +1324,15 @@
     "pin": "Pin",
     "unpin": "Unpin",
     "mute": "Mute suggestions",
-    "unmute": "Unmute suggestions"
+    "unmute": "Unmute suggestions",
+    "open_drive": "Prepare a Drive order",
+    "close_drive": "Close Drive export",
+    "choose_drive": "Choose a retailer.",
+    "manual_drive": "Copy the list, then choose a store and add the items on the retailer’s site.",
+    "copy": "Copy shopping list",
+    "visit_drive": "Open {{name}}",
+    "copied": "Shopping list copied.",
+    "copy_failed": "Copy failed. Select the list text to copy it.",
+    "open_failed": "The site didn’t open. Try again."
   }
 }
