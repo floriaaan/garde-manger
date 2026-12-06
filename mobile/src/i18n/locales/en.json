@@ -1297,6 +1297,7 @@
   },
   "shopping-plan": {
     "empty": "Nothing selected to add.",
+    "preference_failed": "Couldn’t update the routine. Try again.",
     "open": "Plan shopping",
     "review": "Review ingredients to buy",
     "more_recipes": "Include more recipes",
@@ -1307,11 +1308,22 @@
     "unit": "Unit for {{name}}",
     "remove": "Remove",
     "remove_item": "Remove {{name}}",
+    "add_item": "Add {{name}}",
     "covered": "Your stock and list cover the estimated amounts.",
     "saved": "Ingredients added to the list.",
     "failed": "Some items still need to be added. Try again.",
     "invalid": "Enter a name, a positive whole number and a unit.",
     "add": "Add to shopping list",
-    "close": "Close"
+    "close": "Close",
+    "suggestions": "Buy again soon?",
+    "routine_reason_one": "Checked off about every day · estimated around {{date}}",
+    "routine_reason_other": "Checked off about every {{count}} days · estimated around {{date}}",
+    "dismiss": "Hide for 7 days",
+    "routines": "Manage routines",
+    "hide_routines": "Close routines",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "mute": "Mute suggestions",
+    "unmute": "Unmute suggestions"
   }
 }

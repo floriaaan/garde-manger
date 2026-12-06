@@ -1,3 +1,4 @@
+import type { ShoppingRoutineAction, ShoppingRoutinePreference } from '../../domain/shopping-list/shopping-routines.js'
 import { errorCode, errorStatus } from '../../domain/shared/log-diagnostic.js'
 import { getLocale } from '../../i18n/index.js'
 import { Linking, Platform } from 'react-native'
@@ -554,6 +555,22 @@ export class HttpFridgeConnector implements FridgeConnector {
       reportFailure('identity.delete_account', error)
       return Result.err({ type: 'delete_account_failed', message: 'Suppression du compte impossible.' })
     }
+  }
+
+  async getShoppingRoutinePreferences(): Promise<ShoppingRoutinePreference[]> {
+    const result = await apiFetch<{ preferences: ShoppingRoutinePreference[] }>('/api/shopping-routines', undefined, {
+      action: 'shopping_list.get_routines',
+    })
+    if (!result.ok) throw new Error(result.error.message)
+    return result.value.preferences
+  }
+
+  async setShoppingRoutinePreference({ itemId, action }: { itemId: string; action: ShoppingRoutineAction }) {
+    return apiFetch<void>(
+      `/api/shopping-routines/${encodeURIComponent(itemId)}`,
+      { method: 'PATCH', body: JSON.stringify({ action }) },
+      { action: 'shopping_list.set_routine', attributes: { 'entity.id': itemId } },
+    )
   }
 
   async getShoppingItems(): Promise<ShoppingItem[]> {
