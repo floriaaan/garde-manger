@@ -1293,5 +1293,24 @@
     "resolution_progress": "Processing actions",
     "review_error": "Current values could not be loaded. Your change is saved. Check your connection and try again.",
     "open_summary": "View changes and the last synchronization result"
+  },
+  "shopping-plan": {
+    "empty": "Nothing selected to add.",
+    "open": "Plan shopping",
+    "review": "Review ingredients to buy",
+    "more_recipes": "Include more recipes",
+    "select_recipe": "Include {{name}}",
+    "remove_recipe": "Remove recipe {{name}}",
+    "name": "Ingredient name",
+    "quantity": "Quantity for {{name}}",
+    "unit": "Unit for {{name}}",
+    "remove": "Remove",
+    "remove_item": "Remove {{name}}",
+    "covered": "Your stock and list cover the estimated amounts.",
+    "saved": "Ingredients added to the list.",
+    "failed": "Some items still need to be added. Try again.",
+    "invalid": "Enter a name, a positive whole number and a unit.",
+    "add": "Add to shopping list",
+    "close": "Close"
   }
 }

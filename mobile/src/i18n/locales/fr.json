@@ -1332,5 +1332,24 @@
     "resolution_progress": "Traitement des actions",
     "review_error": "Impossible de charger les valeurs actuelles. Ta modification est conservée. Vérifie la connexion et réessaie.",
     "open_summary": "Voir les changements et le dernier résultat de synchronisation"
+  },
+  "shopping-plan": {
+    "empty": "Aucun ingrédient sélectionné.",
+    "open": "Planifier les courses",
+    "review": "Vérifier les ingrédients à acheter",
+    "more_recipes": "Inclure d’autres recettes",
+    "select_recipe": "Inclure {{name}}",
+    "remove_recipe": "Retirer la recette {{name}}",
+    "name": "Nom de l’ingrédient",
+    "quantity": "Quantité · {{name}}",
+    "unit": "Unité · {{name}}",
+    "remove": "Retirer",
+    "remove_item": "Retirer {{name}}",
+    "covered": "Le stock et la liste couvrent les besoins estimés.",
+    "saved": "Ingrédients ajoutés à la liste.",
+    "failed": "Certains articles restent à ajouter. Réessaie.",
+    "invalid": "Indique un nom, une quantité entière positive et une unité.",
+    "add": "Ajouter à la liste",
+    "close": "Fermer"
   }
 }

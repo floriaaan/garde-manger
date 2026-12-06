@@ -12,7 +12,7 @@ import { useTranslation } from '../../i18n/index.js'
  * the whole point of answering it inside a fridge app rather than a recipe
  * app: the backend links an ingredient to a real product when the foyer
  * already owns it, so the screen can say what you have and what is
- * missing, then push the missing half onto the shopping list in one tap.
+ * missing, then review what to add to the shopping list.
  */
 import { useState } from 'react'
 import { Animated } from 'react-native'
@@ -38,7 +38,7 @@ import { useSessionQuery } from '../../application/identity/session.query.js'
 import { useCookRecipeMutation } from '../../application/recipe/cook-recipe.mutation.js'
 import { provenanceLine } from './attribution.js'
 import { matchPantry, splitIngredients } from './pantry-match.js'
-import { useCreateShoppingItemMutation } from '../../application/shopping-list/create-shopping-item.mutation.js'
+import { RecipeShoppingPlan } from './recipe-shopping-plan.js'
 import { goBack } from '../shared/navigation.js'
 import type { Recipe, RecipeIngredient } from '../../domain/recipe/recipe.js'
 
@@ -71,9 +71,8 @@ export function RecipeDetailScreen({ recipeId }: { recipeId: string }) {
     () => recipe.refetch(),
     () => productsQuery.refetch(),
   )
-  const createItem = useCreateShoppingItemMutation()
   const [hint, showHint] = useHint()
-  const [adding, setAdding] = useState(false)
+  const [planning, setPlanning] = useState(false)
   const [confirmingDeletion, setConfirmingDeletion] = useState(false)
   const [confirmingCook, setConfirmingCook] = useState(false)
   const [cooking, setCooking] = useState(false)
@@ -278,36 +277,6 @@ export function RecipeDetailScreen({ recipeId }: { recipeId: string }) {
   )
 
 
-  async function handleAddMissing() {
-    if (missing.length === 0 || adding) return
-    setAdding(true)
-    const failures: string[] = []
-    for (const ingredient of missing) {
-      // `source` is required by `createShoppingItemValidator` on the backend
-      // (no default there — see the domain type's own note) and every
-      // request was failing validation without it: this button added
-      // nothing and every ingredient landed in `failures`, silently.
-      const result = await createItem.mutateAsync({
-        name: ingredient.label,
-        quantity:
-          ingredient.quantity !== null
-            ? { amount: ingredient.quantity, unit: ingredient.unit ?? t('recipe.unit') }
-            : { amount: 1, unit: t('recipe.unit') },
-        source: 'recipe',
-      })
-      if (!result.ok) failures.push(ingredient.label)
-    }
-    queryClient.invalidateQueries({ queryKey: ['shopping-items'] })
-    setAdding(false)
-    showHint(
-      failures.length === 0
-        ? t('recipe.ingredient_added_to_the_shopping_list', { count: missing.length })
-        : t('recipe.ingredient_couldn_t_be_added', { count: failures.length }),
-      failures.length === 0 ? 'success' : 'error',
-      failures.length === 0 ? { action: { label: t('job.view'), onPress: () => router.push('/shopping-list') } } : undefined,
-    )
-  }
-
   return (
     <AppShell nav={nav} hint={hint} refresh={refresh} header={header}>
 
@@ -396,20 +365,17 @@ export function RecipeDetailScreen({ recipeId }: { recipeId: string }) {
         />
       ) : null}
 
-      {missing.length > 0 ? (
-        <PrimaryAction
-          testID="recipe-add-missing"
-          label={
-            adding
-              ? t('recipe.adding')
-              : t('recipe.add_ingredient_to_the_shopping_list', { count: missing.length })
-          }
-          disabled={adding}
-          onPress={handleAddMissing}
-          palette={palette}
-        />
+      {pantryKnown && householdQuery.data && (planning ? (
+        <RecipeShoppingPlan key={householdQuery.data.id} recipe={data} products={productsQuery.data ?? []}
+          householdId={householdQuery.data.id} palette={palette} onClose={() => setPlanning(false)} />
       ) : (
-        <Text fontSize={13} fontWeight="600" color={palette.freshText} marginTop="$4">{t('recipe.you_have_everything_you_need')}</Text>
+        <PrimaryAction testID="recipe-add-missing" label={t("shopping-plan.open")}
+          onPress={() => setPlanning(true)} palette={palette} />
+      ))}
+      {pantryKnown && !planning && missing.length === 0 && !match?.estimated && (
+        <Text fontSize={13} fontWeight="600" color={palette.freshText} marginTop="$4">
+          {t('recipe.you_have_everything_you_need')}
+        </Text>
       )}
 
       {/*
