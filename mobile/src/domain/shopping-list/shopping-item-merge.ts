@@ -74,3 +74,11 @@ export function mergeQuantities(existing: QuantityValue, incoming: QuantityValue
   const result = Quantity.create(totalInTarget, targetUnit)
   return result.ok ? result.value : null
 }
+
+export function quantityFactor(unit: string) {
+  const metric = unitFactor(unit)
+  if (!metric) return null
+  return metric.table === MASS_TO_GRAMS
+    ? { group: "mass", baseUnit: "g", factor: metric.factor }
+    : { group: "volume", baseUnit: "ml", factor: metric.factor }
+}
