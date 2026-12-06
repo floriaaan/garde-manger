@@ -1,3 +1,4 @@
+import type { ShoppingRoutineAction, ShoppingRoutinePreference } from '../../domain/shopping-list/shopping-routines.js'
 import { Result } from '../../domain/shared/result.js'
 import { fakeSession } from './fixtures/session.fixture.js'
 import { fakeHousehold } from './fixtures/household.fixture.js'
@@ -453,6 +454,29 @@ export class FakeFridgeConnector implements FridgeConnector {
     }
     this.session = null
     this.household = null
+    return Result.ok(undefined)
+  }
+
+  private readonly routinePreferences = new Map<string, Map<string, ShoppingRoutinePreference>>()
+
+  async getShoppingRoutinePreferences(): Promise<ShoppingRoutinePreference[]> {
+    const preferences = this.routinePreferences.get(this.household?.id ?? '')
+    return [...(preferences?.values() ?? [])]
+  }
+
+  async setShoppingRoutinePreference({ itemId, action }: { itemId: string; action: ShoppingRoutineAction }): Promise<Result<void, ApiError>> {
+    const item = this.shoppingItems.find((entry) => entry.id === itemId && entry.checked)
+    if (!item || !this.household) return Result.err({ type: 'shopping_item_not_found', message: 'Article introuvable.' })
+    const preferences = this.routinePreferences.get(this.household.id) ?? new Map<string, ShoppingRoutinePreference>()
+    const name = normalizeShoppingItemName(item.name)
+    const previous = preferences.get(name)
+    const mode = { pin: 'pinned', mute: 'muted', reset: null } as const
+    preferences.set(name, {
+      name,
+      mode: action === 'dismiss' ? previous?.mode ?? null : mode[action],
+      dismissedUntil: action === 'dismiss' ? Date.now() + 7 * 86_400_000 : null,
+    })
+    this.routinePreferences.set(this.household.id, preferences)
     return Result.ok(undefined)
   }
 

@@ -80,11 +80,16 @@ import { useDeleteShoppingItemMutation } from '../../application/shopping-list/d
 import { useSyncShoppingListWithHaMutation } from '../../application/home-assistant/sync-shopping-list-with-ha.mutation.js'
 import type { ShoppingItem } from '../../domain/shopping-list/shopping-item.js'
 
+import { useHouseholdQuery } from "../../application/identity/household.query.js"
+import { ShoppingSuggestions } from "./shopping-suggestions.js"
+import { shoppingRoutinesKey } from "../../application/shopping-list/shopping-routines.query.js"
+
 export function ShoppingListScreen() {
   const { t } = useTranslation()
   const palette = useSoftPalette()
   const queryClient = useQueryClient()
   const itemsQuery = useShoppingItemsQuery()
+  const household = useHouseholdQuery().data
   // Invalidate explicitly on success — this "just worked" against the fake
   // connector without it (it mutates its fixture array in place, so the
   // cached reference happened to reflect the change on any re-render), but
@@ -117,6 +122,8 @@ export function ShoppingListScreen() {
       await syncWithHa.mutateAsync(undefined).catch(() => undefined)
     },
     () => itemsQuery.refetch(),
+    () => queryClient.invalidateQueries({ queryKey: shoppingRoutinesKey }),
+    () => queryClient.invalidateQueries({ queryKey: ['products'] }),
   )
   const items = itemsQuery.data ?? []
   const unchecked = items.filter((i) => !i.checked)
@@ -251,6 +258,10 @@ export function ShoppingListScreen() {
           </YStack>
         </YStack>
       ) : null}
+
+      {household && itemsQuery.isSuccess && (
+        <ShoppingSuggestions key={household.id} items={items} householdId={household.id} palette={palette} />
+      )}
 
       {checked.length > 0 ? (
         <YStack marginTop="$6">

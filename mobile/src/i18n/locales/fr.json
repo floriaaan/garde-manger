@@ -1335,6 +1335,7 @@
   },
   "shopping-plan": {
     "empty": "Aucun ingrédient sélectionné.",
+    "preference_failed": "Modification de l’habitude impossible. Réessaie.",
     "open": "Planifier les courses",
     "review": "Vérifier les ingrédients à acheter",
     "more_recipes": "Inclure d’autres recettes",
@@ -1345,11 +1346,22 @@
     "unit": "Unité · {{name}}",
     "remove": "Retirer",
     "remove_item": "Retirer {{name}}",
+    "add_item": "Ajouter {{name}}",
     "covered": "Le stock et la liste couvrent les besoins estimés.",
     "saved": "Ingrédients ajoutés à la liste.",
     "failed": "Certains articles restent à ajouter. Réessaie.",
     "invalid": "Indique un nom, une quantité entière positive et une unité.",
     "add": "Ajouter à la liste",
-    "close": "Fermer"
+    "close": "Fermer",
+    "suggestions": "À racheter bientôt ?",
+    "routine_reason_one": "Coché environ tous les jours · estimé autour du {{date}}",
+    "routine_reason_other": "Coché environ tous les {{count}} jours · estimé autour du {{date}}",
+    "dismiss": "Masquer 7 jours",
+    "routines": "Gérer les habitudes",
+    "hide_routines": "Fermer les habitudes",
+    "pin": "Épingler",
+    "unpin": "Désépingler",
+    "mute": "Couper les suggestions",
+    "unmute": "Réactiver les suggestions"
   }
 }
