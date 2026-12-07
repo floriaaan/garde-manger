@@ -220,6 +220,11 @@ export const ArrowRightIcon = icon([{ d: 'M5 12h14' }, { d: 'm12 5 7 7-7 7' }])
 export const SearchIcon = icon([{ cx: '11', cy: '11', r: '8' }, { d: 'm21 21-4.3-4.3' }])
 
 // "+ Ajouter" buttons — same reason as ArrowLeftIcon: the `+` was typed, not drawn.
+export const PinIcon = icon([
+  { d: 'M12 17v5' },
+  { d: 'M5 17h14v-2a2 2 0 0 0-1.1-1.8L16 12V6l1-1V3H7v2l1 1v6l-1.9 1.2A2 2 0 0 0 5 15z' },
+])
+
 export const PlusIcon = icon([{ d: 'M5 12h14' }, { d: 'M12 5v14' }])
 
 // Form labels: the expiry date field and its shortcut chips.

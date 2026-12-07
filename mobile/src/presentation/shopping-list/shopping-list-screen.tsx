@@ -159,27 +159,29 @@ export function ShoppingListScreen() {
               : `${unchecked.length} article${unchecked.length > 1 ? 's' : ''} restant${unchecked.length > 1 ? 's' : ''}`
           }
           trailing={
-            <Pressable
-              testID="shopping-list-add"
-              onPress={() => router.push('/(tabs)/shopping-list/new')}
-              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
-              accessibilityRole="button"
-              accessibilityLabel={t('shopping-list.add_an_item')}
-              style={pointerCursor}
-            >
-              <XStack
-                backgroundColor={palette.accentLime}
-                borderRadius={999}
-                gap="$1.5"
-                paddingVertical="$2.5"
-                paddingHorizontal="$3"
-                minHeight={44}
-                alignItems="center"
+            <XStack alignItems="center" gap="$2">
+              {household && itemsQuery.isSuccess && unchecked.length > 0 && (
+                <DriveExport key={household.id} items={unchecked} householdId={household.id} palette={palette} />
+              )}
+              <Pressable
+                testID="shopping-list-add"
+                onPress={() => router.push('/(tabs)/shopping-list/new')}
+                accessibilityRole="button"
+                accessibilityLabel={t('shopping-list.add_an_item')}
+                style={pointerCursor}
               >
-                <PlusIcon size={15} color={palette.accentLimeText} />
-                <Text fontSize={13} fontWeight="800" color={palette.accentLimeText}>{t('fridge.add')}</Text>
-              </XStack>
-            </Pressable>
+                <XStack
+                  backgroundColor={palette.accentLime}
+                  borderRadius={999}
+                  width={48}
+                  height={48}
+                  alignItems="center"
+                  justifyContent="center"
+                >
+                  <PlusIcon size={20} color={palette.accentLimeText} />
+                </XStack>
+              </Pressable>
+            </XStack>
           }
         />
       }
@@ -261,10 +263,7 @@ export function ShoppingListScreen() {
       ) : null}
 
       {household && itemsQuery.isSuccess && (
-        <>
-          <ShoppingSuggestions key={household.id} items={items} householdId={household.id} palette={palette} />
-          <DriveExport key={`drive-${household.id}`} items={unchecked} householdId={household.id} palette={palette} />
-        </>
+        <ShoppingSuggestions key={household.id} items={items} householdId={household.id} palette={palette} />
       )}
 
       {checked.length > 0 ? (

@@ -144,6 +144,7 @@ export interface AppShellProps {
    */
   scrollRef?: React.RefObject<ScrollViewInstance | null>
   onScrollOffset?: (offset: number) => void
+  adjustForKeyboard?: boolean
   children: React.ReactNode
 }
 
@@ -572,6 +573,7 @@ export function AppShell({
   header,
   scrollRef,
   onScrollOffset,
+  adjustForKeyboard = false,
   children,
 }: AppShellProps) {
   const palette = useSoftPalette()
@@ -609,6 +611,9 @@ export function AppShell({
         {scrollable ? (
           <ScrollView
             ref={scrollRef}
+            automaticallyAdjustKeyboardInsets={adjustForKeyboard}
+            keyboardShouldPersistTaps={adjustForKeyboard ? 'handled' : undefined}
+            keyboardDismissMode={adjustForKeyboard ? 'on-drag' : undefined}
             style={{ flex: 1, minHeight: 0 }}
             // `flexGrow: 1`: lets short content (an empty state) fill and
             // vertically center in the visible area instead of pinning to

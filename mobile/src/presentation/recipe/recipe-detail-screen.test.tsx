@@ -74,9 +74,11 @@ test('only the ingredients the foyer lacks are pushed onto the shopping list', a
   await waitFor(() => expect(screen.getByTestId('recipe-owned')).toBeTruthy())
 
   fireEvent.press(screen.getByTestId('recipe-add-missing'))
-  await screen.findByText('Vérifier les ingrédients à acheter')
+  await screen.findByText('Courses à ajouter')
   expect(await connector.getShoppingItems()).toHaveLength(before)
-  fireEvent.press(await screen.findByText('Ajouter à la liste'))
+  const add = await screen.findByRole('button', { name: 'Ajouter à la liste' })
+  await waitFor(() => expect(add).toBeEnabled())
+  fireEvent.press(add)
 
   await waitFor(async () => {
     const items = await connector.getShoppingItems()
@@ -85,6 +87,176 @@ test('only the ingredients the foyer lacks are pushed onto the shopping list', a
     expect(items.length).toBe(before + 1)
     expect(items[items.length - 1].name).toBe('Filet de poulet')
   })
+})
+
+test.each([
+  { edited: '250', addedElsewhere: 100, remaining: 150 },
+  { edited: '500', addedElsewhere: 300, remaining: 200 },
+  { edited: '500', addedElsewhere: 400, remaining: 100, revised: '120' },
+])('reopening a plan deducts $addedElsewhere g from an edited quantity of $edited', async ({
+  edited, addedElsewhere, remaining, revised,
+}) => {
+  const connector = renderRecipe('fake-recipe-1')
+  const accordion = await screen.findByTestId('recipe-add-missing')
+  await fireEvent.press(accordion)
+  await fireEvent.press(await screen.findByRole('button', { name: 'Modifier Filet de poulet, 300 g' }))
+  await fireEvent.changeText(screen.getByLabelText('Quantité · Filet de poulet'), edited)
+  await fireEvent.press(accordion)
+
+  const added = await connector.createShoppingItem({
+    name: 'Filet de poulet',
+    quantity: { amount: addedElsewhere, unit: 'g' },
+    source: 'manual',
+  })
+  expect(added.ok).toBe(true)
+
+  await fireEvent.press(accordion)
+  await screen.findByRole('button', { name: `Modifier Filet de poulet, ${remaining} g` })
+  expect(screen.getByText('Quantités mises à jour : Filet de poulet.')).toBeTruthy()
+  if (revised) {
+    await fireEvent.changeText(screen.getByLabelText('Quantité · Filet de poulet'), revised)
+    await screen.findByRole('button', { name: `Modifier Filet de poulet, ${revised} g` })
+  }
+  const add = screen.getByRole('button', { name: 'Ajouter à la liste' })
+  await waitFor(() => expect(add).toBeEnabled())
+  await fireEvent.press(add)
+
+  await waitFor(async () => {
+    const items = await connector.getShoppingItems()
+    expect(items.filter((item) => item.name === 'Filet de poulet')).toMatchObject([
+      { quantity: { amount: revised ? addedElsewhere + Number(revised) : Number(edited), unit: 'g' } },
+    ])
+  })
+})
+
+test('a renamed ingredient follows the replacement when shopping changes', async () => {
+  const connector = renderRecipe('fake-recipe-1')
+  const accordion = await screen.findByTestId('recipe-add-missing')
+  await fireEvent.press(accordion)
+  await fireEvent.press(await screen.findByRole('button', { name: 'Modifier Filet de poulet, 300 g' }))
+  await fireEvent.changeText(screen.getByLabelText('Nom de l’ingrédient'), 'Tofu')
+  await fireEvent.press(accordion)
+
+  for (const [name, amount] of [['Filet de poulet', 300], ['Tofu', 100]] as const) {
+    const result = await connector.createShoppingItem({ name, quantity: { amount, unit: 'g' }, source: 'manual' })
+    expect(result.ok).toBe(true)
+  }
+
+  await fireEvent.press(accordion)
+  await screen.findByRole('button', { name: 'Modifier Tofu, 200 g' })
+  expect(screen.queryByRole('button', { name: /Modifier Filet de poulet/ })).toBeNull()
+})
+
+test('two substitutions share the quantity already on the shopping list', async () => {
+  const connector = new FakeFridgeConnector()
+  const recipe = await connector.getRecipe('fake-recipe-1')
+  if (!recipe) throw new Error('Missing test recipe')
+  jest.spyOn(connector, 'getRecipe').mockResolvedValue({
+    ...recipe,
+    ingredients: ['Protéine A', 'Protéine B'].map((label) => ({
+      id: label, label, quantity: 300, unit: 'g', productId: null,
+    })),
+  })
+  const existing = await connector.createShoppingItem({
+    name: 'Tofu', quantity: { amount: 100, unit: 'g' }, source: 'manual',
+  })
+  expect(existing.ok).toBe(true)
+  renderRecipe(recipe.id, connector)
+
+  await fireEvent.press(await screen.findByTestId('recipe-add-missing'))
+  for (const name of ['Protéine A', 'Protéine B']) {
+    await fireEvent.press(await screen.findByRole('button', { name: `Modifier ${name}, 300 g` }))
+    await fireEvent.changeText(screen.getByLabelText('Nom de l’ingrédient'), 'Tofu')
+  }
+  expect(screen.getByRole('button', { name: 'Modifier Tofu, 200 g' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Modifier Tofu, 300 g' })).toBeTruthy()
+})
+
+test('a substitution uses only the coverage left after original ingredients', async () => {
+  const connector = new FakeFridgeConnector()
+  const recipe = await connector.getRecipe('fake-recipe-1')
+  if (!recipe) throw new Error('Missing test recipe')
+  jest.spyOn(connector, 'getRecipe').mockResolvedValue({
+    ...recipe,
+    ingredients: ['Tofu', 'Protéine A'].map((label) => ({
+      id: label, label, quantity: 300, unit: 'g', productId: null,
+    })),
+  })
+  await connector.createShoppingItem({ name: 'Tofu', quantity: { amount: 100, unit: 'g' }, source: 'manual' })
+  renderRecipe(recipe.id, connector)
+
+  await fireEvent.press(await screen.findByTestId('recipe-add-missing'))
+  await fireEvent.press(await screen.findByRole('button', { name: 'Modifier Protéine A, 300 g' }))
+  await fireEvent.changeText(screen.getByLabelText('Nom de l’ingrédient'), 'Tofu')
+
+  expect(screen.getByRole('button', { name: 'Modifier Tofu, 200 g' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Modifier Tofu, 300 g' })).toBeTruthy()
+})
+
+test.each([
+  { original: 'Protéine A', renamed: ['Protéine A', 'Protéine B'], failsFirst: false, remaining: 300 },
+  { original: 'Tofu', renamed: ['Protéine B'], failsFirst: true, remaining: 200 },
+])('a successful substitution preserves the $remaining g remaining after a partial failure', async ({
+  original, renamed, failsFirst, remaining,
+}) => {
+  const connector = new FakeFridgeConnector()
+  const recipe = await connector.getRecipe('fake-recipe-1')
+  if (!recipe) throw new Error('Missing test recipe')
+  jest.spyOn(connector, 'getRecipe').mockResolvedValue({
+    ...recipe,
+    ingredients: [original, 'Protéine B'].map((label) => ({
+      id: label, label, quantity: 300, unit: 'g', productId: null,
+    })),
+  })
+  await connector.createShoppingItem({ name: 'Tofu', quantity: { amount: 100, unit: 'g' }, source: 'manual' })
+  const create = connector.createShoppingItem.bind(connector)
+  const createSpy = jest.spyOn(connector, 'createShoppingItem')
+  const failure = { ok: false, error: { type: 'temporary_error', message: 'Temporary error' } } as const
+  if (failsFirst) createSpy.mockResolvedValueOnce(failure).mockImplementationOnce(create)
+  else createSpy.mockImplementationOnce(create).mockResolvedValueOnce(failure)
+  renderRecipe(recipe.id, connector)
+
+  await fireEvent.press(await screen.findByTestId('recipe-add-missing'))
+  for (const name of renamed) {
+    await fireEvent.press(await screen.findByRole('button', { name: `Modifier ${name}, 300 g` }))
+    await fireEvent.changeText(screen.getByLabelText('Nom de l’ingrédient'), 'Tofu')
+  }
+  const add = await screen.findByRole('button', { name: 'Ajouter à la liste' })
+  await waitFor(() => expect(add).toBeEnabled())
+  await fireEvent.press(add)
+  await screen.findByText('Certains articles restent à ajouter. Réessaie.')
+  const retry = screen.getByRole('button', { name: 'Ajouter à la liste' })
+  await waitFor(() => expect(retry).toBeEnabled())
+  expect(screen.getByRole('button', { name: `Modifier Tofu, ${remaining} g` })).toBeTruthy()
+  await fireEvent.press(retry)
+
+  await waitFor(async () => {
+    const items = await connector.getShoppingItems()
+    expect(items.filter((item) => item.name === 'Tofu')).toMatchObject([{ quantity: { amount: 600, unit: 'g' } }])
+  })
+})
+
+test('a changed shopping list requires a fresh confirmation before writing the plan', async () => {
+  const connector = renderRecipe('fake-recipe-1')
+  await fireEvent.press(await screen.findByTestId('recipe-add-missing'))
+  const add = await screen.findByRole('button', { name: 'Ajouter à la liste' })
+  await waitFor(() => expect(add).toBeEnabled())
+  const existing = await connector.createShoppingItem({
+    name: 'Filet de poulet', quantity: { amount: 100, unit: 'g' }, source: 'manual',
+  })
+  expect(existing.ok).toBe(true)
+  const createSpy = jest.spyOn(connector, 'createShoppingItem')
+
+  await fireEvent.press(add)
+  await screen.findByRole('button', { name: 'Modifier Filet de poulet, 200 g' })
+  expect(createSpy).not.toHaveBeenCalled()
+
+  const confirm = screen.getByRole('button', { name: 'Ajouter à la liste' })
+  await waitFor(() => expect(confirm).toBeEnabled())
+  await fireEvent.press(confirm)
+  await waitFor(() => expect(createSpy).toHaveBeenCalledWith(
+    expect.objectContaining({ quantity: { amount: 200, unit: 'g' } }),
+  ))
 })
 
 test('a recipe can be dropped from the screen where you decide you are done with it', async () => {

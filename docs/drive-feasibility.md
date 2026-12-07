@@ -20,6 +20,16 @@ La recherche n’a établi aucun accès documenté pour une application tierce a
 
 ## Parcours assisté — #72 et #75
 
-La liste exportée conserve les noms, quantités et unités des lignes à acheter. Le foyer choisit son magasin et vérifie lui-même les correspondances, stocks et conditionnements sur le site de l’enseigne. Les deux connecteurs déclarent leurs capacités au client. Les actions Copier et Ouvrir sont indépendantes et peuvent être répétées sans créer de lignes à distance. Toutes les lignes restent dans Garde-manger.
+La liste exportée conserve les noms, quantités et unités des lignes à acheter. Le foyer choisit son magasin et vérifie lui-même les correspondances, stocks et conditionnements sur le site de l’enseigne. Les connecteurs déclarent leurs capacités au client. Les liens officiels d’Auchan Drive, Intermarché Drive et Courses U sont également proposés. Les actions Copier et Ouvrir sont indépendantes et peuvent être répétées sans créer de lignes à distance. Toutes les lignes restent dans Garde-manger.
 
 Une intégration avec écriture devra retourner les résultats par ligne, faire valider les correspondances approximatives et donner au connecteur une clé d’idempotence stable pour les nouvelles tentatives. Chaque enseigne gérera l’autorisation client dans son adaptateur.
+
+## Crédits visuels
+
+Les logos des enseignes appartiennent à leurs titulaires respectifs. Garde-manger est indépendant des enseignes.
+
+- [Logo Carrefour](https://en.wikipedia.org/wiki/File:Carrefour_Groupe.svg)
+- [Logo E.Leclerc](https://commons.wikimedia.org/wiki/File:Logo_E.Leclerc_Sans_le_texte.svg)
+- [Logo Auchan](https://en.wikipedia.org/wiki/File:Logo_Auchan.svg)
+- [Logo Intermarché](https://commons.wikimedia.org/wiki/File:Intermarch%C3%A9_logo_2009_classic.svg)
+- [Emblème Courses U](https://apps.apple.com/fr/app/courses-u-magasin-en-ligne/id557548411), extrait du visuel de l’application.

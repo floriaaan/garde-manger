@@ -17,6 +17,10 @@ export interface PlannedItem {
   unit: string
 }
 
+export function shoppingCoverageKey(name: string, unit: string): string {
+  return JSON.stringify([normalize(name), quantityFactor(unit)?.group ?? normalize(unit)])
+}
+
 export function planShopping(
   recipes: readonly Recipe[],
   products: readonly Product[],
@@ -24,6 +28,19 @@ export function planShopping(
   defaultUnit: string,
   now: number,
 ): PlannedItem[] {
+  return shoppingNeeds(recipes, products, items, defaultUnit, now)
+    .filter((item) => item.amount > 0)
+    .map(({ name, amount, unit }) => ({ name, amount, unit }))
+}
+
+export function shoppingNeeds(
+  recipes: readonly Recipe[],
+  products: readonly Product[],
+  items: readonly ShoppingItem[],
+  defaultUnit: string,
+  now: number,
+  reservedPending: Readonly<Record<string, number>> = {},
+): (PlannedItem & { surplus: number })[] {
   const stock = availableStock(products, now).map((product) => ({
     id: product.id,
     name: product.name,
@@ -34,6 +51,17 @@ export function planShopping(
     name: item.name,
     ...item.quantity,
   }))
+  const remainingReservations = { ...reservedPending }
+  for (const row of pending) {
+    const key = shoppingCoverageKey(row.name, row.unit)
+    const reserved = remainingReservations[key] ?? 0
+    if (reserved <= 0) continue
+    const scale = quantityFactor(row.unit)?.factor ?? 1
+    const used = Math.min(row.amount * scale, reserved)
+    row.amount -= used / scale
+    remainingReservations[key] = reserved - used
+  }
+  const available = [...stock, ...pending]
   const plan = new Map<string, PlannedItem>()
   for (const recipe of recipes) {
     for (const ingredient of recipe.ingredients) {
@@ -44,7 +72,7 @@ export function planShopping(
       const scale = metric?.factor ?? 1
       const group = metric?.group ?? normalize(unit)
       let needed = (ingredient.quantity && ingredient.quantity > 0 ? ingredient.quantity : 1) * scale
-      for (const row of [...stock, ...pending]) {
+      for (const row of available) {
         if (normalize(row.name) !== normalize(name)) continue
         const conversion = quantityFactor(row.unit)
         if ((conversion?.group ?? normalize(row.unit)) !== group) continue
@@ -54,15 +82,22 @@ export function planShopping(
         needed -= used
         if (needed <= 0) break
       }
-      if (needed <= 0) continue
       const key = JSON.stringify([normalize(name), group])
       const previous = plan.get(key)
       plan.set(key, {
-        name,
+        name: needed > 0 || !previous ? name : previous.name,
         unit: metric?.baseUnit ?? unit,
         amount: (previous?.amount ?? 0) + needed,
       })
     }
   }
-  return [...plan.values()].map((item) => ({ ...item, amount: Math.ceil(item.amount) }))
+  return [...plan].map(([key, item]) => ({
+    ...item,
+    amount: Math.ceil(item.amount),
+    surplus: item.amount > 0 ? 0 : available.reduce((total, row) => {
+      const metric = quantityFactor(row.unit)
+      const rowKey = JSON.stringify([normalize(row.name), metric?.group ?? normalize(row.unit)])
+      return rowKey === key ? total + row.amount * (metric?.factor ?? 1) : total
+    }, 0),
+  }))
 }
