@@ -1161,6 +1161,7 @@
     "action_in_progress": "Action en cours",
     "still_unreachable": "Toujours injoignable",
     "server_unreachable": "Serveur injoignable",
+    "official_server_unavailable": "Serveur officiel indisponible",
     "trying_again": "Nouvelle tentative…",
     "loading": "Chargement",
     "save": "Sauvegarder",

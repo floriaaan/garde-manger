@@ -1122,6 +1122,7 @@
     "action_in_progress": "Action in progress",
     "still_unreachable": "Still unreachable",
     "server_unreachable": "Server unreachable",
+    "official_server_unavailable": "Official server unavailable",
     "trying_again": "Trying again…",
     "loading": "Loading",
     "save": "Save",

@@ -157,12 +157,14 @@ export function ServerChoiceForm({
   defaultUrl,
   saveLabel: providedSaveLabel,
   fieldLabelColor,
+  officialRecovery,
   onSave,
 }: {
   palette: SoftPalette
   defaultUrl?: string
   saveLabel?: string
   fieldLabelColor?: string
+  officialRecovery?: { pending: boolean; retry: () => void }
   /** `info` is `null` for the official server, which is saved without a check. */
   onSave: (url: string, info: InstanceInfo | null) => void | Promise<void>
 }) {
@@ -228,7 +230,7 @@ export function ServerChoiceForm({
           palette={palette}
           selected={mode === 'official'}
           title={t('settings.official_garde_manger')}
-          subtitle={t('shared.our_server_ready_to_go_with_nothing_to_install_or')}
+          subtitle={officialRecovery ? t('shared.official_server_unavailable') : t('shared.our_server_ready_to_go_with_nothing_to_install_or')}
           onPress={() => {
             setMode('official')
             setUrl(OFFICIAL_SERVER_URL)
@@ -236,6 +238,16 @@ export function ServerChoiceForm({
             setError(null)
           }}
         />
+        {officialRecovery ? (
+          <AuthButton
+            testID="server-choice-retry-official"
+            variant="secondary"
+            label={t('dashboard.try_again')}
+            pendingLabel={t('shared.trying_again')}
+            pending={officialRecovery.pending}
+            onPress={officialRecovery.retry}
+          />
+        ) : null}
         <RadioOption
           testID="server-choice-self-hosted"
           palette={palette}
