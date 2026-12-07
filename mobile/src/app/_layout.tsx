@@ -110,7 +110,7 @@ export default function RootLayout() {
           <QueryClientProvider client={queryClient}>
             <ConnectorProvider connector={connector}>
               <MutationQueueProvider queue={getConnectorMutationQueue(connector)}>
-                <AppleSubscriptionProvider purchases={applePurchases}>
+                <AppleSubscriptionProvider purchases={isFakeConnector ? null : applePurchases}>
                   <ErrorBoundary>
                     {/* A Stack, not a Slot. `Réglages`, `Foyer` and `Historique des
                       tickets` used to live inside `(tabs)/`, where iOS's

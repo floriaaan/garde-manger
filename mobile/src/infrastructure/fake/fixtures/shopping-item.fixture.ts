@@ -46,4 +46,17 @@ export const fakeShoppingItems: ShoppingItem[] = [
     createdAt: '2026-08-24T08:00:00.000Z',
     updatedAt: '2026-08-24T08:00:00.000Z',
   },
+  // Two past shopping trips make a routine visible immediately in demo mode.
+  ...[14, 7].map((daysAgo): ShoppingItem => {
+    const date = new Date(Date.now() - daysAgo * 86_400_000).toISOString()
+    return {
+      id: `fake-routine-coffee-${daysAgo}`,
+      name: 'Café moulu',
+      quantity: { amount: 1, unit: 'paquet' },
+      checked: true,
+      source: 'manual',
+      createdAt: date,
+      updatedAt: date,
+    }
+  }),
 ]

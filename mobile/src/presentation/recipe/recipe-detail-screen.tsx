@@ -27,7 +27,7 @@ import { usePullToRefresh } from '../shared/pull-to-refresh.js'
 import { Skeleton, SkeletonGroup, SkeletonRow } from '../shared/skeleton.js'
 import { useHint } from '../shared/hint-bubble.js'
 import { useSoftPalette, type SoftPalette } from '../dashboard/soft-palette.js'
-import { ChefHatIcon, ChevronRightIcon, CircleCheckIcon, EllipsisIcon, ShoppingCartIcon } from '../dashboard/dashboard-icons.js'
+import { ChefHatIcon, ChevronDownIcon, ChevronRightIcon, CircleCheckIcon, EllipsisIcon, ShoppingCartIcon } from '../dashboard/dashboard-icons.js'
 import { RecipeActionsSheet } from './recipe-actions-sheet.js'
 import { ActionSheet } from '../shared/action-sheet.js'
 import { useDeleteRecipeMutation } from '../../application/recipe/delete-recipe.mutation.js'
@@ -72,7 +72,9 @@ export function RecipeDetailScreen({ recipeId }: { recipeId: string }) {
     () => productsQuery.refetch(),
   )
   const [hint, showHint] = useHint()
-  const [planning, setPlanning] = useState(false)
+  const [planState, setPlanState] = useState<'idle' | 'open' | 'closed' | 'saved'>('idle')
+  const planning = planState === 'open' || planState === 'saved'
+  const [planOpenedAt, setPlanOpenedAt] = useState<number | null>(null)
   const [confirmingDeletion, setConfirmingDeletion] = useState(false)
   const [confirmingCook, setConfirmingCook] = useState(false)
   const [cooking, setCooking] = useState(false)
@@ -278,7 +280,7 @@ export function RecipeDetailScreen({ recipeId }: { recipeId: string }) {
 
 
   return (
-    <AppShell nav={nav} hint={hint} refresh={refresh} header={header}>
+    <AppShell nav={nav} hint={hint} refresh={refresh} header={header} adjustForKeyboard={planning}>
 
       <YStack
         marginTop="$5"
@@ -365,13 +367,23 @@ export function RecipeDetailScreen({ recipeId }: { recipeId: string }) {
         />
       ) : null}
 
-      {pantryKnown && householdQuery.data && (planning ? (
-        <RecipeShoppingPlan key={householdQuery.data.id} recipe={data} products={productsQuery.data ?? []}
-          householdId={householdQuery.data.id} palette={palette} onClose={() => setPlanning(false)} />
-      ) : (
-        <PrimaryAction testID="recipe-add-missing" label={t("shopping-plan.open")}
-          onPress={() => setPlanning(true)} palette={palette} />
-      ))}
+      {pantryKnown && householdQuery.data && (
+        <>
+          <RecipeAction testID="recipe-add-missing" label={t('shopping-plan.open')} tone="brown"
+            icon={ShoppingCartIcon} expanded={planning}
+            onPress={() => {
+              if (!planning) setPlanOpenedAt(Date.now())
+              setPlanState(planState === 'saved' ? 'idle' : planning ? 'closed' : 'open')
+            }} palette={palette} />
+          {planState !== 'idle' && planOpenedAt !== null && (
+            <YStack display={planning ? 'flex' : 'none'}>
+              <RecipeShoppingPlan key={householdQuery.data.id} recipe={data} products={productsQuery.data ?? []}
+                householdId={householdQuery.data.id} palette={palette} visible={planning} openedAt={planOpenedAt}
+                onSaved={() => setPlanState((current) => current === 'closed' ? 'idle' : 'saved')} />
+            </YStack>
+          )}
+        </>
+      )}
       {pantryKnown && !planning && missing.length === 0 && !match?.estimated && (
         <Text fontSize={13} fontWeight="600" color={palette.freshText} marginTop="$4">
           {t('recipe.you_have_everything_you_need')}
@@ -386,7 +398,9 @@ export function RecipeDetailScreen({ recipeId }: { recipeId: string }) {
         steps, not above them: it is the thing you press when you are done.
       */}
       {pantryKnown ? (
-        <CookedAction
+        <RecipeAction
+          tone="mint"
+          icon={CircleCheckIcon}
           testID="recipe-cooked"
           label={cooking ? t('recipe.recording') : t('recipe.i_cooked_this')}
           hint={
@@ -506,31 +520,30 @@ function IngredientGroup({
   )
 }
 
-/**
- * The quiet counterpart to `PrimaryAction`.
- *
- * Not lime: this system spends its one saturated colour on progress and on the
- * screen's single primary action, which here is still "ajouter les manquants".
- * Cooking is what you press *after* the dish exists, and it names the
- * consequence under the label rather than making you open the sheet to find
- * out what it will take out of the fridge.
- */
-function CookedAction({
+function RecipeAction({
   testID,
   label,
   hint,
+  icon: Icon,
+  tone,
+  expanded,
   onPress,
   disabled,
   palette,
 }: {
   testID: string
   label: string
-  hint: string
+  hint?: string
+  icon: typeof ShoppingCartIcon
+  tone: 'brown' | 'mint'
+  expanded?: boolean
   onPress: () => void
   disabled?: boolean
   palette: SoftPalette
 }) {
   const hover = useHoverPress()
+  const color = tone === 'brown' ? palette.brandDeepText : palette.mintPaleText
+  const background = tone === 'brown' ? palette.brandDeep : palette.mintPale
   return (
     <Pressable
       testID={testID}
@@ -541,18 +554,19 @@ function CookedAction({
       onPressIn={hover.onPressIn}
       onPressOut={hover.onPressOut}
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled, busy: !!disabled }}
-      accessibilityLabel={`${label}. ${hint}.`}
-      style={pointerCursor}
+      accessibilityState={{ disabled: !!disabled, busy: !!disabled, expanded }}
+      accessibilityLabel={hint ? `${label}. ${hint}.` : label}
+      style={[pointerCursor, expanded && { zIndex: 1 }]}
     >
       <Animated.View style={{ transform: [{ scale: hover.scale }], opacity: disabled ? 0.6 : 1 }}>
         <XStack
-          marginTop="$5"
+          marginTop="$4"
           alignItems="center"
           gap="$3"
-          minHeight={52}
+          minHeight={56}
           paddingHorizontal="$4"
-          backgroundColor={palette.mintPale}
+          paddingVertical="$2"
+          backgroundColor={background}
           style={{
             borderTopLeftRadius: 20,
             borderTopRightRadius: 14,
@@ -560,59 +574,18 @@ function CookedAction({
             borderBottomLeftRadius: 14,
           }}
         >
-          <CircleCheckIcon size={18} color={palette.mintPaleText} />
-          <YStack flex={1}>
-            <Text fontSize={14} fontWeight="800" color={palette.mintPaleText}>
+          <YStack width={20} alignItems="center"><Icon size={20} color={color} /></YStack>
+          <YStack flex={1} gap="$0.5">
+            <Text fontSize={14} fontWeight="800" color={color}>
               {label}
             </Text>
-            <Text fontSize={11} fontWeight="500" color={palette.mintPaleText}>
-              {hint}
-            </Text>
+            {hint && <Text fontSize={12} fontWeight="500" color={color}>{hint}</Text>}
           </YStack>
-        </XStack>
-      </Animated.View>
-    </Pressable>
-  )
-}
-
-function PrimaryAction({
-  testID,
-  label,
-  onPress,
-  disabled,
-  palette,
-}: {
-  testID: string
-  label: string
-  onPress: () => void
-  disabled?: boolean
-  palette: SoftPalette
-}) {
-  const hover = useHoverPress()
-  return (
-    <Pressable
-      testID={testID}
-      onPress={disabled ? undefined : onPress}
-      onHoverIn={hover.onHoverIn}
-      onHoverOut={hover.onHoverOut}
-      onPressIn={hover.onPressIn}
-      onPressOut={hover.onPressOut}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: Boolean(disabled) }}
-      style={pointerCursor}
-    >
-      <Animated.View style={{ transform: [{ scale: hover.scale }], opacity: disabled ? 0.6 : 1, marginTop: 16 }}>
-        <XStack
-          alignItems="center"
-          justifyContent="center"
-          minHeight={50}
-          borderRadius={999}
-          backgroundColor={palette.accentLime}
-        >
-          <Text fontSize={14} fontWeight="800" color={palette.accentLimeText}>
-            {label}
-          </Text>
+          {expanded !== undefined && (
+            <YStack style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}>
+              <ChevronDownIcon size={18} color={color} />
+            </YStack>
+          )}
         </XStack>
       </Animated.View>
     </Pressable>
