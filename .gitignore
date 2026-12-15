@@ -12,3 +12,7 @@ tmp/
 data/
 .claude/skills/impeccable/scripts/bin/
 .github/skills/impeccable/scripts/bin/
+
+# Codegraph local index and daemon (EAS archives only honor the root ignore file)
+.codegraph/*
+!.codegraph/.gitignore
