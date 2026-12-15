@@ -91,7 +91,7 @@ test('the hero is the sum of the two cards beneath it', async () => {
   // window instead.
   await waitFor(() => expect(screen.getByText('5 produits à cuisiner en premier')).toBeTruthy())
   expect(screen.getByLabelText('Dates dépassées, 1 produit')).toBeTruthy()
-  expect(screen.getByLabelText('Cette semaine, 4 produits')).toBeTruthy()
+  expect(screen.getByLabelText('7 prochains jours, 4 produits')).toBeTruthy()
 })
 
 test('a product in the preview opens that product', async () => {
@@ -139,7 +139,7 @@ test('an empty fridge offers the two ways to fill it instead of a dead sentence'
   expect(onAddProduct).toHaveBeenCalled()
 })
 
-test('the "Cette semaine" card opens the garde-manger on that week, not on everything', async () => {
+test('the "7 prochains jours" card opens the garde-manger on that week, not on everything', async () => {
   const onOpenFridge = jest.fn()
   renderDashboard({ onOpenFridge })
 
@@ -222,7 +222,7 @@ test('a stat card that shows a dash does not announce a number', async () => {
   // The card renders `—` while loading; the label used to interpolate the raw
   // count anyway, so a screen reader heard a confident "0 produit" over an
   // honest blank.
-  await waitFor(() => expect(screen.getByLabelText('Cette semaine, chargement')).toBeTruthy())
+  await waitFor(() => expect(screen.getByLabelText('7 prochains jours, chargement')).toBeTruthy())
   release([])
 })
 
@@ -240,4 +240,14 @@ test('the foyer is on the foyer\'s home screen — its members, and the way in',
   fireEvent.press(screen.getByTestId('dashboard-household'))
 
   expect(onOpenHousehold).toHaveBeenCalled()
+})
+
+test('undated products do not produce a claim of freshness', async () => {
+  const connector = new FakeFridgeConnector()
+  const products = await connector.getProducts()
+  jest.spyOn(connector, 'getProducts').mockResolvedValue(products.map((product) => ({ ...product, expiresAt: null })))
+  renderDashboard({}, connector)
+
+  await waitFor(() => expect(screen.getByText('Aucune date proche ou dépassée')).toBeTruthy())
+  expect(screen.queryByText('Tout est frais aujourd’hui')).toBeNull()
 })

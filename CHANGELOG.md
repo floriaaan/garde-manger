@@ -27,6 +27,7 @@ Changes since `1.0.2`.
 ### Fixed
 - Synchronization preserves conflicting edits instead of overwriting them, and no longer replays actions on rows deleted in the meantime.
 - Finishing a product keeps its consumption intent when the request is retried, and retries are serialized.
+- Clearer English and French copy for pantry, receipt and recipe flows, with an estimated-date label on receipt items.
 - Expo 58 regressions in the offline cache, animations, lists and swipeable rows.
 - The connectivity banner animates on the UI thread, avoids a duplicate safe area, and stays visible until queued actions settle.
 

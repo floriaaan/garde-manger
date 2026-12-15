@@ -48,7 +48,7 @@ test('separates what the foyer already owns from what it has to buy', async () =
 
   await waitFor(() => expect(screen.getByTestId('recipe-owned')).toBeTruthy())
   expect(screen.queryByTestId('recipe-missing')).toBeNull()
-  expect(screen.getByText('Tu as tout ce qu’il faut.')).toBeTruthy()
+  expect(screen.getByText('Tous les ingrédients semblent disponibles. Vérifie les quantités.')).toBeTruthy()
 })
 
 test('the split agrees with the count the list card printed, on a recipe the backend never linked', async () => {

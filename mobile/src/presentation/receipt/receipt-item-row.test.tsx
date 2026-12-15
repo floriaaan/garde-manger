@@ -71,7 +71,7 @@ test('the row can be removed from the receipt', async () => {
 })
 
 test('a field error is shown on the field it belongs to', async () => {
-  await renderRow({ errors: { quantity: 'Quantité invalide.' } })
+  await renderRow({ errors: { quantity: 'Saisis une quantité supérieure à 0.' } })
 
   expect(screen.getByTestId('receipt-item-0-quantity-error')).toBeTruthy()
 })
@@ -87,7 +87,7 @@ test('an estimated date is flagged for review, and editing it by hand clears the
   const onChange = jest.fn()
   await renderRow({ item: { ...baseItem, expiresAt: '2026-09-20', expiresAtEstimated: true }, onChange })
 
-  expect(screen.getByText('Estimée par l’IA à partir du produit — vérifie si besoin.')).toBeTruthy()
+  expect(screen.getByText('Date estimée par l’IA. Vérifie la date sur l’emballage.')).toBeTruthy()
 
   await fireEvent.press(screen.getByTestId('receipt-item-0-expires-at'))
   await fireEvent(
@@ -102,4 +102,15 @@ test('an estimated date is flagged for review, and editing it by hand clears the
     expiresAt: '2026-10-01',
     expiresAtEstimated: false,
   })
+})
+
+test('a collapsed row identifies an estimated date before the item is opened', async () => {
+  await renderRow({
+    item: { ...baseItem, expiresAt: '2026-09-20', expiresAtEstimated: true },
+    expanded: false,
+  })
+
+  expect(screen.getByText(/^Date estimée ·/)).toBeTruthy()
+  expect(screen.getByTestId('receipt-item-0-toggle').props.accessibilityLabel).toContain('Date estimée')
+  expect(screen.queryByTestId('receipt-item-0-expires-at')).toBeNull()
 })

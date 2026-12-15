@@ -39,7 +39,7 @@ test('shows the signed-in user identity', async () => {
 test('lists the linked connection methods', async () => {
   await renderAuthenticated()
 
-  await waitFor(() => expect(screen.getByText('Email et mot de passe')).toBeTruthy())
+  await waitFor(() => expect(screen.getByText('E-mail et mot de passe')).toBeTruthy())
   expect(screen.getByText('PocketID')).toBeTruthy()
 })
 
