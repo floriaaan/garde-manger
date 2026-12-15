@@ -4,6 +4,35 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [1.1.0]
+
+Changes since `1.0.2`.
+
+### Added
+- Restock finished products from the inventory: finishing a product can add it to the household shopping list in one step, with quantity and unit, a merge prompt when the item is already listed, and safe retries that never add the item twice.
+- Recipe shopping plans: compute the missing ingredients for one or more recipes against shared stock and the shopping list, edit quantities and units before adding, and reconcile the plan when stock or the list changes meanwhile.
+- Household shopping routines: suggest items that are regularly checked off, with an estimated next purchase date, and let households pin, ignore or hide a suggestion for 7 days. Preferences are stored in the new `shopping_routine_preference` table.
+- Assisted grocery Drive export: copy the items to buy and open the official Carrefour, E.Leclerc, Auchan, Intermarché or Courses U site. No retailer account or cart is accessed; every line stays in the app. Retailer feasibility is documented in `docs/drive-feasibility.md`.
+- Offline mode on mobile: household data is persisted for offline cold starts, household edits are queued and replayed on reconnect, and a connectivity banner shows pending changes, synchronization progress and retry.
+- Pending offline changes can be reviewed as a change receipt, cancelled individually, or explicitly overwritten when they conflict with a newer server version.
+- Domain-level cache freshness with background revalidation when the app comes back online (see `docs/cache-freshness.md`).
+- An official-server retry when the app cannot reach its server at startup, while keeping self-hosted server entry available.
+- Structured contextual logging across backend requests, jobs, mobile telemetry and the landing site, with request/trace, household and entity IDs, durations, outcomes and allowlisted business parameters.
+
+### Changed
+- Upgraded the mobile app to Expo SDK 58, with updated React Native and navigation APIs. Requires a new native build.
+- Backend use cases are bound in providers and resolved by controllers; Stripe signature verification moved behind a domain port. Layer rules are documented in `docs/clean-architecture.md` and covered by tests.
+- Offline and reconnect reliability is covered by dedicated tests, included in the mobile CI check.
+
+### Fixed
+- Synchronization preserves conflicting edits instead of overwriting them, and no longer replays actions on rows deleted in the meantime.
+- Finishing a product keeps its consumption intent when the request is retried, and retries are serialized.
+- Expo 58 regressions in the offline cache, animations, lists and swipeable rows.
+- The connectivity banner animates on the UI thread, avoids a duplicate safe area, and stays visible until queued actions settle.
+
+### Migration
+- Run backend migrations before deploying: `1792500000001_create_shopping_routine_preferences` creates the routine preferences table.
+
 ## [1.0.2]
 
 ### Fixed
