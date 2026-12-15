@@ -1,3 +1,4 @@
+import type { ShoppingRoutineAction, ShoppingRoutinePreference } from '../shopping-list/shopping-routines.js'
 import type { Result } from '../shared/result.js'
 import type { ApiError } from '../shared/api-error.js'
 import type { Session } from '../identity/session.js'
@@ -77,6 +78,8 @@ export interface FridgeConnector {
    * own session-freshness check instead.
    */
   deleteAccount(password?: string): Promise<Result<void, ApiError>>
+  getShoppingRoutinePreferences(): Promise<ShoppingRoutinePreference[]>
+  setShoppingRoutinePreference(input: { itemId: string; action: ShoppingRoutineAction }): Promise<Result<void, ApiError>>
   getShoppingItems(): Promise<ShoppingItem[]>
   createShoppingItem(input: CreateShoppingItemInput): Promise<Result<ShoppingItem, ApiError>>
   updateShoppingItem(itemId: string, patch: UpdateShoppingItemInput): Promise<Result<ShoppingItem, ApiError>>

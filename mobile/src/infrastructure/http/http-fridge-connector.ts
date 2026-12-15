@@ -1,3 +1,4 @@
+import type { ShoppingRoutineAction, ShoppingRoutinePreference } from '../../domain/shopping-list/shopping-routines.js'
 import { errorCode, errorStatus } from '../../domain/shared/log-diagnostic.js'
 import { getLocale } from '../../i18n/index.js'
 import { Linking, Platform } from 'react-native'
@@ -121,7 +122,7 @@ export class HttpFridgeConnector implements FridgeConnector {
       const { data, error } = await authClient.getSession({ fetchOptions: {
         signal: controller.signal,
         onResponse({ response }) { requestId = response.headers.get('x-request-id') ?? undefined },
-        ...(span ? { headers: { traceparent: span.traceparent } } : {}),
+        headers: { 'x-client-platform': Platform.OS, ...(span ? { traceparent: span.traceparent } : {}) },
       } })
       if (error && !controller.signal.aborted && errorStatus(error) === 401) {
         span?.end({ attributes: { request_id: requestId, 'event.outcome': 'session_invalid' } })
@@ -263,7 +264,7 @@ export class HttpFridgeConnector implements FridgeConnector {
         ...(android ? {
           errorCallbackURL: ANDROID_OAUTH_CALLBACK,
           fetchOptions: {
-            ...(span ? { headers: { traceparent: span.traceparent } } : {}),
+            headers: { 'x-client-platform': Platform.OS, ...(span ? { traceparent: span.traceparent } : {}) },
             onResponse({ response }: { response: Response }) {
               requestId = response.headers.get('x-request-id') ?? undefined
               progress('request', 'completed')
@@ -556,10 +557,27 @@ export class HttpFridgeConnector implements FridgeConnector {
     }
   }
 
+  async getShoppingRoutinePreferences(): Promise<ShoppingRoutinePreference[]> {
+    const result = await apiFetch<{ preferences: ShoppingRoutinePreference[] }>('/api/shopping-routines', undefined, {
+      action: 'shopping_list.get_routines',
+    })
+    if (!result.ok) throw new Error(result.error.message)
+    return result.value.preferences
+  }
+
+  async setShoppingRoutinePreference({ itemId, action }: { itemId: string; action: ShoppingRoutineAction }) {
+    return apiFetch<void>(
+      `/api/shopping-routines/${encodeURIComponent(itemId)}`,
+      { method: 'PATCH', body: JSON.stringify({ action }) },
+      { action: 'shopping_list.set_routine', attributes: { 'entity.id': itemId } },
+    )
+  }
+
   async getShoppingItems(): Promise<ShoppingItem[]> {
     const result = await apiFetch<{ items: ShoppingItem[] }>('/api/shopping-items', undefined, {
       action: 'shopping_list.get_items',
     })
+    // A failed read must retain the existing local-first cache, not replace it with an empty list.
     if (!result.ok) throw new Error(result.error.message)
     return result.value.items
   }
@@ -646,7 +664,8 @@ export class HttpFridgeConnector implements FridgeConnector {
     const result = await apiFetch<{ products: Product[] }>(`/api/products${qs ? `?${qs}` : ''}`, undefined, {
       action: 'fridge.get_products',
     })
-    return result.ok ? result.value.products : []
+    if (!result.ok) throw new Error(result.error.message)
+    return result.value.products
   }
 
   async getProduct(productId: string): Promise<Product | null> {
@@ -654,7 +673,9 @@ export class HttpFridgeConnector implements FridgeConnector {
       action: 'fridge.get_product',
       attributes: { 'entity.id': productId },
     })
-    return result.ok ? result.value.product : null
+    if (!result.ok && result.error.type === 'product_not_found') return null
+    if (!result.ok) throw new Error(result.error.message)
+    return result.value.product
   }
 
   async createProduct(input: CreateProductInput): Promise<Result<Product, ApiError>> {

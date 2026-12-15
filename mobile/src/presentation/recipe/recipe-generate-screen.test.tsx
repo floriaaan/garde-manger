@@ -10,12 +10,10 @@ import { RecipeGenerateScreen } from './recipe-generate-screen.js'
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn(), replace: jest.fn(), back: jest.fn(), dismiss: jest.fn(), canDismiss: () => true },
   useFocusEffect: jest.fn(),
+  usePreventRemove: (prevent: boolean, callback: () => void) => mockPreventRemove(prevent, callback),
 }))
 
 const mockPreventRemove = jest.fn()
-jest.mock('expo-router/react-navigation', () => ({
-  usePreventRemove: (prevent: boolean, callback: () => void) => mockPreventRemove(prevent, callback),
-}))
 
 /** What the latest render told navigation: guard the sheet, and what to do when a leave is caught. */
 function lastPreventRemove(): { prevent: boolean; onLeave: () => void } {

@@ -18,6 +18,26 @@ jest.mock('expo-localization', () => ({
   getLocales: jest.fn(() => [{ languageTag: 'fr-FR', languageCode: 'fr' }]),
 }))
 
+type MockSwipeActions = (progress: { value: number }, translation: { value: number }, methods: { close: () => void }) => unknown
+
+// Keep swipe actions testable without initializing a native worklet runtime.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const { createElement, Fragment } = jest.requireActual('react')
+  return function MockSwipeable({ children, renderLeftActions, renderRightActions }: {
+    children: unknown
+    renderLeftActions?: MockSwipeActions
+    renderRightActions?: MockSwipeActions
+  }) {
+    const closed = { value: 0 }
+    const methods = { close: jest.fn() }
+    return createElement(Fragment, null,
+      renderLeftActions?.(closed, closed, methods),
+      children,
+      renderRightActions?.(closed, closed, methods),
+    )
+  }
+})
+
 // Remote avatars must not fetch over the network in component tests.
 jest.mock('react-native-svg', () => {
   const actual = jest.requireActual('react-native-svg')

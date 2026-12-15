@@ -50,7 +50,7 @@ test('the foyer card carries the whole width, its members and the role — not a
   expect(screen.getByText('2 membres')).toBeTruthy()
   expect(screen.getByText('Propriétaire')).toBeTruthy()
 
-  fireEvent.press(screen.getByTestId('settings-household'))
+  await fireEvent.press(screen.getByTestId('settings-household'))
 
   expect(router.push).toHaveBeenCalledWith('/household')
 })
@@ -59,7 +59,7 @@ test('tapping the account card opens Mon compte', async () => {
   await renderAuthenticated()
 
   await waitFor(() => expect(screen.getByTestId('settings-account')).toBeTruthy())
-  fireEvent.press(screen.getByTestId('settings-account'))
+  await fireEvent.press(screen.getByTestId('settings-account'))
 
   expect(router.push).toHaveBeenCalledWith('/account')
 })
@@ -70,6 +70,12 @@ test('opens product feedback from an accessible Settings entry', async () => {
   expect(router.push).toHaveBeenCalledWith('/feedback')
 })
 
+test('synchronization details remain reachable after the network banner disappears', async () => {
+  await renderAuthenticated()
+  await fireEvent.press(screen.getByTestId('settings-sync'))
+  expect(router.push).toHaveBeenCalledWith('/pending-actions')
+})
+
 test('shows the app version in the À propos line', async () => {
   await renderAuthenticated()
 
@@ -77,12 +83,12 @@ test('shows the app version in the À propos line', async () => {
 })
 
 test('links to the privacy policy and the terms of use (App Store 5.1.1(i))', async () => {
-  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
   await renderAuthenticated()
 
   await waitFor(() => expect(screen.getByTestId('settings-privacy-policy')).toBeTruthy())
-  fireEvent.press(screen.getByTestId('settings-privacy-policy'))
-  fireEvent.press(screen.getByTestId('settings-terms'))
+  await fireEvent.press(screen.getByTestId('settings-privacy-policy'))
+  await fireEvent.press(screen.getByTestId('settings-terms'))
 
   expect(openURL).toHaveBeenCalledWith('https://gardemanger.floriaaan.fr/privacy')
   expect(openURL).toHaveBeenCalledWith('https://gardemanger.floriaaan.fr/cgu')
@@ -93,7 +99,7 @@ test('tapping the AI card opens the provider page', async () => {
   await renderAuthenticated()
 
   await waitFor(() => expect(screen.getByTestId('settings-ai-provider')).toBeTruthy())
-  fireEvent.press(screen.getByTestId('settings-ai-provider'))
+  await fireEvent.press(screen.getByTestId('settings-ai-provider'))
 
   expect(router.push).toHaveBeenCalledWith('/ai-provider')
 })

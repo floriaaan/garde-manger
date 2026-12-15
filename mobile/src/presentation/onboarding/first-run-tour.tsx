@@ -2,7 +2,7 @@ import { t, useTranslation } from '../../i18n/index.js'
 // Short, optional prompts over real dashboard controls. Each workflow can
 // be opened immediately; leaving the tour dismisses it until an explicit replay.
 import { useCallback, useEffect, useState } from 'react'
-import { Animated, ScrollView, useWindowDimensions } from 'react-native'
+import { Animated, ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Pressable } from '../shared/pressable.js'
 import { Text, XStack, YStack } from '../shared/tamagui-typed.js'
@@ -58,7 +58,7 @@ export function FirstRunTour({
   onOpenRecipes,
   onFinish,
 }: {
-  scrollRef: React.RefObject<ScrollView | null>
+  scrollRef: React.RefObject<ScrollViewInstance | null>
   /** The offset the last measurement happened at — turns a window rectangle into a scroll target. */
   scrollOffset: React.RefObject<number>
   onScan: () => void

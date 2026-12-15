@@ -1,6 +1,6 @@
 import { useTranslation } from '../../i18n/index.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Platform, View, useWindowDimensions, type TextInput } from 'react-native'
+import { Platform, View, useWindowDimensions, type TextInputInstance } from 'react-native'
 import zxcvbn from 'zxcvbn'
 import { Text, XStack, YStack } from '../shared/tamagui-typed.js'
 import { useSoftPalette } from '../dashboard/soft-palette.js'
@@ -22,9 +22,9 @@ export function SignupForm({ onSuccess }: { onSuccess: () => void }) {
   // Keep every web field in the tab order, including on short windows.
   const compactForm = Platform.OS !== 'web' && availableHeight > 0 && availableHeight < (keyboardOpen ? 470 : 740) * fontScale
   const [field, setField] = useState<'name' | 'email' | 'password'>('name')
-  const nameRef = useRef<TextInput>(null)
-  const emailRef = useRef<TextInput>(null)
-  const passwordRef = useRef<TextInput>(null)
+  const nameRef = useRef<TextInputInstance>(null)
+  const emailRef = useRef<TextInputInstance>(null)
+  const passwordRef = useRef<TextInputInstance>(null)
   useEffect(() => {
     if (!compactForm || !keyboardOpen) return
     const next = field === 'name' ? nameRef : field === 'email' ? emailRef : passwordRef

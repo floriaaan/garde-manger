@@ -110,7 +110,7 @@ Or from the repo root: `task mobile:lint`, `task mobile:typecheck`, `task mobile
 
 ### Configuration and initial activation
 
-Expo SDK 57 / React Native 0.86.3 uses `expo-updates` ~57.0.24. The existing EAS project is
+Expo SDK 58 / React Native 0.88.1 uses `expo-updates` ~58.0.23. The existing EAS project is
 `floriaaan/garde-manger` (`67dc1735-bcfd-4ccc-a8af-a84df72877b2`). `app.json` points to its update URL.
 The `preview` build profile uses channel `staging`, environment `preview` and internal distribution (Android APK);
 `production` uses channel `main`, environment `production` and store distribution. `development` remains an
@@ -171,15 +171,12 @@ OTA must continue working with the native modules **already installed** and with
 contracts. A dependency is OTA-safe only if its change does not affect native code/configuration. If uncertain,
 use a new binary. Web deployment remains separate from native EAS Update.
 
-`runtimeVersion.policy = "appVersion"` derives the runtime from **`expo.version` in app.json**, currently
-`1.0.0`, for both platforms. Devices only load updates matching their runtime and platform via their channel's
-linked branch. EAS branches are distinct from Git branches; a channel may be remapped to another EAS branch.
+`runtimeVersion.policy = "fingerprint"` derives the runtime from the app's native dependencies and
+configuration. Devices load updates matching their runtime and platform via their channel's linked branch.
+EAS branches are distinct from Git branches. A channel can be remapped to another EAS branch.
 
-**Before any incompatible native change, increase `expo.version` (for example to 1.1.0), then build/distribute
-new preview and production binaries.** Retain that version for compatible OTAs. `autoIncrement: true` and
-`appVersionSource: remote` manage store build numbers/version codes; incrementing those numbers alone does
-**not** change the `appVersion` runtime. This policy depends on that version discipline; it does not inspect
-native changes automatically. Do not publish code from a newer native runtime under an older `expo.version`.
+An Expo SDK upgrade requires new preview and production binaries. Publish subsequent OTA updates for
+the runtime of the intended binary.
 
 ### Publish an OTA
 

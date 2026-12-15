@@ -19,9 +19,13 @@ function availablePasskeyClient(): ReturnType<typeof passkeyClient> {
 function buildClient() {
   return createAuthClient({
     baseURL: getServerUrl(),
-    // expoClient omits expo-origin for native ID-token sign-in/linking.
-    // Supply the trusted origin explicitly; browsers own their Origin header.
-    ...(Platform.OS !== 'web' ? { fetchOptions: { headers: { origin: 'gardemanger://' } } } : {}),
+    fetchOptions: {
+      headers: {
+        'x-client-platform': Platform.OS,
+        // expoClient omits expo-origin for native ID-token sign-in/linking.
+        ...(Platform.OS !== 'web' ? { origin: 'gardemanger://' } : {}),
+      },
+    },
     plugins: [
       expoClient({
         scheme: 'gardemanger',

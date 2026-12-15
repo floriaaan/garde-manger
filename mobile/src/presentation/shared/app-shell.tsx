@@ -31,7 +31,7 @@ import { useTranslation, t } from '../../i18n/index.js'
  *   inside it offers a way out of a sheet that only Fermer should close.
  */
 import { useState } from 'react'
-import { Animated, Platform, Pressable, ScrollView, useWindowDimensions } from 'react-native'
+import { Animated, Platform, Pressable, ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BlurView } from 'expo-blur'
 import { router } from 'expo-router'
@@ -104,6 +104,8 @@ export type AppShellNav =
 
 export interface AppShellProps {
   nav: AppShellNav
+  /** A continuous solid surface for focused modal tasks. */
+  surfaceColor?: string
   hint?: Hint | null
   contentMaxWidth?: number
   /**
@@ -140,8 +142,9 @@ export interface AppShellProps {
    * offset the window rectangle was measured at. Both are optional and inert
    * for every other screen.
    */
-  scrollRef?: React.RefObject<ScrollView | null>
+  scrollRef?: React.RefObject<ScrollViewInstance | null>
   onScrollOffset?: (offset: number) => void
+  adjustForKeyboard?: boolean
   children: React.ReactNode
 }
 
@@ -562,6 +565,7 @@ function WebTabNav({ tab, onScan }: { tab: SidebarSection; onScan: () => void })
 
 export function AppShell({
   nav,
+  surfaceColor,
   hint,
   contentMaxWidth = 640,
   scrollable = true,
@@ -569,6 +573,7 @@ export function AppShell({
   header,
   scrollRef,
   onScrollOffset,
+  adjustForKeyboard = false,
   children,
 }: AppShellProps) {
   const palette = useSoftPalette()
@@ -582,8 +587,8 @@ export function AppShell({
   const contentStyle = shellContentStyle({ isWide, hasMobileNav: reservesBottomChrome, contentMaxWidth })
 
   const content = (
-    <YStack flex={1} minHeight={0} backgroundColor={palette.gradientBottom} style={{ position: 'relative' }}>
-      <BlobBackground blobStrong={palette.blobStrong} blobSoft={palette.blobSoft} ground={palette.gradientBottom} />
+    <YStack flex={1} minHeight={0} backgroundColor={surfaceColor ?? palette.gradientBottom} style={{ position: 'relative' }}>
+      {!surfaceColor ? <BlobBackground blobStrong={palette.blobStrong} blobSoft={palette.blobSoft} ground={palette.gradientBottom} /> : null}
       {/* `left`/`right` too: once the orientation lock came off, a landscape
           notch would otherwise eat the header's back button.
 
@@ -606,6 +611,9 @@ export function AppShell({
         {scrollable ? (
           <ScrollView
             ref={scrollRef}
+            automaticallyAdjustKeyboardInsets={adjustForKeyboard}
+            keyboardShouldPersistTaps={adjustForKeyboard ? 'handled' : undefined}
+            keyboardDismissMode={adjustForKeyboard ? 'on-drag' : undefined}
             style={{ flex: 1, minHeight: 0 }}
             // `flexGrow: 1`: lets short content (an empty state) fill and
             // vertically center in the visible area instead of pinning to

@@ -1,6 +1,6 @@
 import { useTranslation } from '../../i18n/index.js'
 import { useEffect, useRef, useState } from 'react'
-import { Platform, View, useWindowDimensions, type TextInput } from 'react-native'
+import { Platform, View, useWindowDimensions, type TextInputInstance } from 'react-native'
 import { Text, YStack } from '../shared/tamagui-typed.js'
 import { Pressable } from '../shared/pressable.js'
 import { pointerCursor } from '../shared/hover.js'
@@ -25,8 +25,8 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   // Keep every web field in the tab order, including on short windows.
   const compactForm = Platform.OS !== 'web' && availableHeight > 0 && availableHeight < (keyboardOpen ? 410 : 560) * fontScale
   const [field, setField] = useState<'email' | 'password'>('email')
-  const emailRef = useRef<TextInput>(null)
-  const passwordRef = useRef<TextInput>(null)
+  const emailRef = useRef<TextInputInstance>(null)
+  const passwordRef = useRef<TextInputInstance>(null)
   useEffect(() => {
     if (compactForm && keyboardOpen) (field === 'email' ? emailRef : passwordRef).current?.focus()
   }, [field, compactForm, keyboardOpen])

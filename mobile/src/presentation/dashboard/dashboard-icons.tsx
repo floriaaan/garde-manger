@@ -53,6 +53,15 @@ export const EyeIcon = icon([{ d: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 
 export const EyeOffIcon = icon([{ d: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z' }, { cx: '12', cy: '12', r: '3' }, { d: 'M3 3 21 21' }])
 export const CircleCheckIcon = icon([{ cx: '12', cy: '12', r: '10' }, { d: 'm9 12 2 2 4-4' }])
 export const CheckIcon = icon([{ d: 'M20 6 9 17l-5-5' }])
+export const WifiOffIcon = icon([
+  { d: 'm2 2 20 20' },
+  { d: 'M8.5 16.5a5 5 0 0 1 7 0' },
+  { d: 'M2 8.82a15 15 0 0 1 2.87-1.93' },
+  { d: 'M10.66 5.06A15 15 0 0 1 22 8.82' },
+  { d: 'M5 12a10 10 0 0 1 5.24-2.76' },
+  { d: 'M16.4 10.07A10 10 0 0 1 19 12' },
+  { d: 'M12 20h.01' },
+])
 export const BadgeCheckIcon = icon([
   { d: 'M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z' },
   { d: 'm9 12 2 2 4-4' },
@@ -211,6 +220,11 @@ export const ArrowRightIcon = icon([{ d: 'M5 12h14' }, { d: 'm12 5 7 7-7 7' }])
 export const SearchIcon = icon([{ cx: '11', cy: '11', r: '8' }, { d: 'm21 21-4.3-4.3' }])
 
 // "+ Ajouter" buttons — same reason as ArrowLeftIcon: the `+` was typed, not drawn.
+export const PinIcon = icon([
+  { d: 'M12 17v5' },
+  { d: 'M5 17h14v-2a2 2 0 0 0-1.1-1.8L16 12V6l1-1V3H7v2l1 1v6l-1.9 1.2A2 2 0 0 0 5 15z' },
+])
+
 export const PlusIcon = icon([{ d: 'M5 12h14' }, { d: 'M12 5v14' }])
 
 // Form labels: the expiry date field and its shortcut chips.
@@ -394,4 +408,11 @@ export const ArrowLeftRightIcon = icon([
 
 export const StarIcon = icon([
   { d: 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z' },
+])
+
+
+export const SmartphoneCheckIcon = icon([
+  { rect: { x: '5', y: '2', width: '14', height: '20', rx: '2' } },
+  { d: 'm8 10 3 3 5-5' },
+  { cx: '12', cy: '18', r: '0.5' },
 ])

@@ -24,7 +24,7 @@ import { useTranslation } from '../../i18n/index.js'
  * one value, and the platform's own paste and autofill land on it intact.
  */
 import { useEffect, useRef, useState } from 'react'
-import { Animated, Keyboard, Platform, Pressable, TextInput, type TextStyle } from 'react-native'
+import { Animated, Keyboard, Platform, Pressable, TextInput, type TextInputInstance, type TextStyle } from 'react-native'
 import { Text, XStack, YStack } from '../shared/tamagui-typed.js'
 import { useReduceMotion } from '../shared/hover.js'
 import { useSoftPalette } from '../dashboard/soft-palette.js'
@@ -109,7 +109,7 @@ export function InviteCodeField({
   const { t } = useTranslation()
   const palette = useSoftPalette()
   const reduceMotion = useReduceMotion()
-  const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<TextInputInstance>(null)
   const [focused, setFocused] = useState(false)
   const revealed = useCascade(value, reduceMotion)
 

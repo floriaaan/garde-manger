@@ -141,6 +141,8 @@ export function ShoppingRow({
   const [isOpen, setIsOpen] = useState(false)
   return (
     <Swipeable
+      // Swipeable keeps the actions behind the row, so the sliding layer must cover them.
+      childrenContainerStyle={{ backgroundColor: palette.paperCard }}
       onSwipeableOpen={() => setIsOpen(true)}
       onSwipeableClose={() => setIsOpen(false)}
       renderRightActions={(progress, _translation, swipeableMethods) => (

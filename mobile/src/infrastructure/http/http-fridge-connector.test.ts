@@ -27,17 +27,27 @@ jest.mock('../auth/auth-client.js', () => ({
 }))
 
 // `expo-file-system`'s real `File` implements `Blob` via a native binding
-// that jest can't reproduce — its jest-environment stand-in isn't a real
-// `Blob` instance, and Node's own `FormData.append(name, value, filename)`
-// (the 3-arg form the receipt enqueue uses) strictly rejects anything that isn't
-// one. Swapped for an actual `Blob` here so the test exercises
-// `HttpFridgeConnector`'s own wiring rather than expo-file-system's.
+// that jest can't reproduce — its Jest stand-in isn't a real
+// `Blob` instance. Supply a real Blob so multipart tests exercise the connector.
 jest.mock('expo-file-system', () => ({
   File: jest.fn().mockImplementation(() => new Blob(['fake-image-bytes'], { type: 'image/jpeg' })),
 }))
 
 const signInEmailMock = authClient.signIn.email as jest.Mock
 const originalFetch = globalThis.fetch
+const originalFormData = globalThis.FormData
+
+beforeAll(() => {
+  // Expo augments the process's FormData prototype in other Jest suites.
+  // Patch a fresh React Native FormData subclass with the matching storage.
+  const NativeFormData = jest.requireActual('react-native/Libraries/Network/FormData').default
+  const { installFormDataPatch } = jest.requireActual('expo/src/winter/FormData')
+  globalThis.FormData = installFormDataPatch(class extends NativeFormData {})
+})
+
+afterAll(() => {
+  globalThis.FormData = originalFormData
+})
 
 afterEach(() => {
   setLocaleOverride(null)
@@ -86,7 +96,7 @@ test('signOut() swallows an authClient failure and reports it instead of throwin
   spy.mockRestore()
 })
 
-test('getProducts() returns [] when the request fails', async () => {
+test.each(['products', 'shopping-items', 'product'] as const)('%s read failure rejects so local-first data is retained', async (read) => {
   globalThis.fetch = jest.fn().mockResolvedValue({
     status: 500,
     ok: false,
@@ -94,7 +104,9 @@ test('getProducts() returns [] when the request fails', async () => {
   }) as unknown as typeof fetch
 
   const connector = new HttpFridgeConnector()
-  expect(await connector.getProducts()).toEqual([])
+  const request = read === 'products' ? connector.getProducts()
+    : read === 'shopping-items' ? connector.getShoppingItems() : connector.getProduct('some-id')
+  await expect(request).rejects.toThrow('Le serveur est temporairement indisponible.')
 
   globalThis.fetch = originalFetch
 })
@@ -115,6 +127,15 @@ test('getProducts() builds the query string from location/expiringWithinDays', a
     expect.anything(),
   )
 
+  globalThis.fetch = originalFetch
+})
+
+test('a confirmed missing product still returns null', async () => {
+  globalThis.fetch = jest.fn().mockResolvedValue({
+    status: 404, ok: false,
+    json: async () => ({ error: { type: 'product_not_found', message: 'Gone' } }),
+  }) as unknown as typeof fetch
+  expect(await new HttpFridgeConnector().getProduct('gone')).toBeNull()
   globalThis.fetch = originalFetch
 })
 
@@ -198,7 +219,7 @@ test('getShoppingItems() rejects a failed read instead of reporting an empty lis
     json: () => Promise.resolve({ error: { type: 'server_error', message: 'Liste indisponible' } }),
   }) as unknown as typeof fetch
   try {
-    await expect(new HttpFridgeConnector().getShoppingItems()).rejects.toThrow('Liste indisponible')
+    await expect(new HttpFridgeConnector().getShoppingItems()).rejects.toThrow('Le serveur est temporairement indisponible.')
   } finally {
     globalThis.fetch = originalFetch
   }
@@ -609,7 +630,7 @@ describe('Android browser OAuth return (#91)', () => {
 
     expect(await new HttpFridgeConnector().signInSocial(provider)).toEqual({ ok: true, value: session })
     expect(authClient.signIn.social).toHaveBeenCalledWith({ provider, callbackURL: ANDROID_OAUTH_CALLBACK, errorCallbackURL: ANDROID_OAUTH_CALLBACK,
-      fetchOptions: { onResponse: expect.any(Function) },
+      fetchOptions: { headers: { 'x-client-platform': 'android' }, onResponse: expect.any(Function) },
     })
     expect(queryClient.getQueryData(['session'])).toEqual(session)
     expect(authClient.signOut).not.toHaveBeenCalled()
@@ -731,7 +752,7 @@ test('session retrieval propagates traceparent and keeps a structured auth failu
   })
   await expect(new HttpFridgeConnector().getSession()).rejects.toThrow('Impossible de vérifier la session')
   expect(authClient.getSession).toHaveBeenLastCalledWith(expect.objectContaining({ fetchOptions: expect.objectContaining({
-    headers: { traceparent: span.traceparent }, signal: expect.any(AbortSignal),
+    headers: { 'x-client-platform': Platform.OS, traceparent: span.traceparent }, signal: expect.any(AbortSignal),
   }) }))
   expect(report).toHaveBeenLastCalledWith('identity.get_session failed', expect.objectContaining({
     span, error: expect.objectContaining({ code: 'SERVICE_UNAVAILABLE' }),

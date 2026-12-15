@@ -80,11 +80,17 @@ import { useDeleteShoppingItemMutation } from '../../application/shopping-list/d
 import { useSyncShoppingListWithHaMutation } from '../../application/home-assistant/sync-shopping-list-with-ha.mutation.js'
 import type { ShoppingItem } from '../../domain/shopping-list/shopping-item.js'
 
+import { useHouseholdQuery } from "../../application/identity/household.query.js"
+import { ShoppingSuggestions } from "./shopping-suggestions.js"
+import { shoppingRoutinesKey } from "../../application/shopping-list/shopping-routines.query.js"
+import { DriveExport } from "./drive-export.js"
+
 export function ShoppingListScreen() {
   const { t } = useTranslation()
   const palette = useSoftPalette()
   const queryClient = useQueryClient()
   const itemsQuery = useShoppingItemsQuery()
+  const household = useHouseholdQuery().data
   // Invalidate explicitly on success — this "just worked" against the fake
   // connector without it (it mutates its fixture array in place, so the
   // cached reference happened to reflect the change on any re-render), but
@@ -95,20 +101,9 @@ export function ShoppingListScreen() {
   // not by anything failing visibly in this session.
   const [hint, showHint] = useHint()
   const [sheetItem, setSheetItem] = useState<ShoppingItem | null>(null)
-  // Optimistic: the checkbox flips now, and rolls back with a hint if the
-  // server refuses. `onSettled` re-syncs either way.
+  // The offline connector applies the optimistic change after durable storage.
   const updateItem = useUpdateShoppingItemMutation({
-    onMutate: async ({ itemId, patch }) => {
-      await queryClient.cancelQueries({ queryKey: ['shopping-items'] })
-      const previous = queryClient.getQueryData<ShoppingItem[]>(['shopping-items'])
-      queryClient.setQueryData<ShoppingItem[]>(['shopping-items'], (current) =>
-        (current ?? []).map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
-      )
-      return { previous }
-    },
-    onError: (_error, _variables, context) => {
-      const previous = (context as { previous?: ShoppingItem[] } | undefined)?.previous
-      if (previous) queryClient.setQueryData(['shopping-items'], previous)
+    onError: () => {
       showHint(t('shopping-list.couldn_t_check_off_this_item'))
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['shopping-items'] }),
@@ -128,6 +123,8 @@ export function ShoppingListScreen() {
       await syncWithHa.mutateAsync(undefined).catch(() => undefined)
     },
     () => itemsQuery.refetch(),
+    () => queryClient.invalidateQueries({ queryKey: shoppingRoutinesKey }),
+    () => queryClient.invalidateQueries({ queryKey: ['products'] }),
   )
   const items = itemsQuery.data ?? []
   const unchecked = items.filter((i) => !i.checked)
@@ -162,27 +159,29 @@ export function ShoppingListScreen() {
               : `${unchecked.length} article${unchecked.length > 1 ? 's' : ''} restant${unchecked.length > 1 ? 's' : ''}`
           }
           trailing={
-            <Pressable
-              testID="shopping-list-add"
-              onPress={() => router.push('/(tabs)/shopping-list/new')}
-              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
-              accessibilityRole="button"
-              accessibilityLabel={t('shopping-list.add_an_item')}
-              style={pointerCursor}
-            >
-              <XStack
-                backgroundColor={palette.accentLime}
-                borderRadius={999}
-                gap="$1.5"
-                paddingVertical="$2.5"
-                paddingHorizontal="$3"
-                minHeight={44}
-                alignItems="center"
+            <XStack alignItems="center" gap="$2">
+              {household && itemsQuery.isSuccess && unchecked.length > 0 && (
+                <DriveExport key={household.id} items={unchecked} householdId={household.id} palette={palette} />
+              )}
+              <Pressable
+                testID="shopping-list-add"
+                onPress={() => router.push('/(tabs)/shopping-list/new')}
+                accessibilityRole="button"
+                accessibilityLabel={t('shopping-list.add_an_item')}
+                style={pointerCursor}
               >
-                <PlusIcon size={15} color={palette.accentLimeText} />
-                <Text fontSize={13} fontWeight="800" color={palette.accentLimeText}>{t('fridge.add')}</Text>
-              </XStack>
-            </Pressable>
+                <XStack
+                  backgroundColor={palette.accentLime}
+                  borderRadius={999}
+                  width={48}
+                  height={48}
+                  alignItems="center"
+                  justifyContent="center"
+                >
+                  <PlusIcon size={20} color={palette.accentLimeText} />
+                </XStack>
+              </Pressable>
+            </XStack>
           }
         />
       }
@@ -262,6 +261,10 @@ export function ShoppingListScreen() {
           </YStack>
         </YStack>
       ) : null}
+
+      {household && itemsQuery.isSuccess && (
+        <ShoppingSuggestions key={household.id} items={items} householdId={household.id} palette={palette} />
+      )}
 
       {checked.length > 0 ? (
         <YStack marginTop="$6">
