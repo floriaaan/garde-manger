@@ -8,9 +8,10 @@ test.group('ShoppingItemSource', () => {
     if (result.ok) assert.equal(result.value.value, 'manual')
   })
 
-  test('accepts "auto_expired" and "recipe"', ({ assert }) => {
+  test('accepts "auto_expired", "recipe" and "routine"', ({ assert }) => {
     assert.isTrue(ShoppingItemSource.create('auto_expired').ok)
     assert.isTrue(ShoppingItemSource.create('recipe').ok)
+    assert.isTrue(ShoppingItemSource.create('routine').ok)
   })
 
   test('rejects an unknown source', ({ assert }) => {

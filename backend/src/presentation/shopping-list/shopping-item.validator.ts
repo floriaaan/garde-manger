@@ -4,7 +4,7 @@ const quantitySchema = vine.object({
   amount: vine.number().positive(),
   unit: vine.string().trim().minLength(1),
 })
-const sourceSchema = vine.enum(['manual', 'auto_expired', 'recipe'] as const)
+const sourceSchema = vine.enum(['manual', 'auto_expired', 'recipe', 'routine'] as const)
 
 export const createShoppingItemValidator = vine.compile(
   vine.object({

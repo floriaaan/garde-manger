@@ -67,7 +67,7 @@ export function ShoppingSuggestions({ items, householdId, palette }: {
     const started = Date.now()
     try {
       const result = await create.mutateAsync({
-        name: item.name, quantity: item.quantity, source: "manual", onDuplicate: "reject",
+        name: item.name, quantity: item.quantity, source: "routine", onDuplicate: "reject",
       })
       if (!result.ok && result.error.type !== "shopping_item_exists") setFailed("add")
       await client.invalidateQueries({ queryKey: ["shopping-items"] })

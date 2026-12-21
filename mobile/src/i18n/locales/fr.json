@@ -1336,6 +1336,7 @@
     "open_summary": "Voir les changements et le dernier résultat de synchronisation"
   },
   "shopping-plan": {
+    "from_routine": "Selon vos habitudes",
     "unit_label": "Unité",
     "amount_label": "Quantité",
     "edit_item": "Modifier {{name}}, {{quantity}}",
