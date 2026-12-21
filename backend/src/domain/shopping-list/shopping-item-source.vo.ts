@@ -4,7 +4,12 @@ import type { ValidationError } from '#domain/shared/validation-error'
 
 export type ShoppingItemSourceValue = 'manual' | 'auto_expired' | 'recipe' | 'routine'
 
-const VALID_SOURCES: readonly ShoppingItemSourceValue[] = ['manual', 'auto_expired', 'recipe', 'routine']
+const VALID_SOURCES: readonly ShoppingItemSourceValue[] = [
+  'manual',
+  'auto_expired',
+  'recipe',
+  'routine',
+]
 
 interface ShoppingItemSourceProps {
   value: ShoppingItemSourceValue
