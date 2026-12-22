@@ -7,4 +7,5 @@ export const fakeAiSettings: AiSettings = {
   canChooseProvider: true,
   models: { vision: 'gemini-2.5-flash', text: 'gemini-2.5-flash' },
   access: { plan: 'free', used: 2, limit: 5, resetsAt: null, expiresAt: null },
+  capabilities: { audioDictation: true },
 }

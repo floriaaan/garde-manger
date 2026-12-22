@@ -22,6 +22,19 @@ import type { LinkedAccount } from '../../domain/identity/linked-account.js'
 import type { ApiError } from '../../domain/shared/api-error.js'
 import type { ShoppingItem, CreateShoppingItemInput, UpdateShoppingItemInput } from '../../domain/shopping-list/shopping-item.js'
 import type { Recipe } from '../../domain/recipe/recipe.js'
+import type { ParsedRecipeDraft, SaveRecipeInput } from '../../domain/recipe/parsed-recipe-draft.js'
+
+const fakeParsedRecipeDraft: ParsedRecipeDraft = {
+  title: 'Crêpes de grand-mère',
+  servings: 4,
+  ingredients: [
+    { label: 'Farine', quantity: 250, unit: 'g', uncertain: false },
+    { label: 'Œufs', quantity: 4, unit: null, uncertain: false },
+    { label: 'Lait', quantity: 500, unit: 'ml', uncertain: false },
+    { label: 'Sel', quantity: null, unit: null, uncertain: true },
+  ],
+  steps: ['Mélanger la farine et les œufs.', 'Ajouter le lait petit à petit.', 'Cuire à la poêle.'],
+}
 import type { Job, JobKind, ScanDraft } from '../../domain/job/job.js'
 import type { Product, CreateProductInput, UpdateProductInput } from '../../domain/fridge/product.js'
 import type { ProductOutcome, RecordProductOutcomeInput, RecordedProductOutcome } from '../../domain/fridge/product-outcome.js'
@@ -552,6 +565,40 @@ export class FakeFridgeConnector implements FridgeConnector {
     if (index === -1) return Result.err({ type: 'shopping_item_not_found', message: 'Article introuvable.' })
     this.shoppingItems.splice(index, 1)
     return Result.ok(undefined)
+  }
+
+  async saveRecipe(input: SaveRecipeInput): Promise<Result<Recipe, ApiError>> {
+    await this.pretendNetworkLatency()
+    const recipe: Recipe = {
+      id: `fake-user-recipe-${this.nextRecipeId++}`,
+      createdBy: this.session?.user.id ?? fakeSession.user.id,
+      cookCount: 0,
+      lastCookedAt: null,
+      lastCookedBy: null,
+      title: input.title,
+      description: input.description,
+      source: 'user',
+      instructions: input.instructions,
+      preparationTime: input.preparationTime,
+      servings: input.servings,
+      tags: input.tags,
+      imageKey: null,
+      ingredients: input.ingredients.map((i, index) => ({ ...i, id: `fake-ingredient-${index}` })),
+      createdAt: new Date().toISOString(),
+    }
+    this.recipes.unshift(recipe)
+    return Result.ok(recipe)
+  }
+
+  async parseRecipeText(text: string): Promise<Result<ParsedRecipeDraft, ApiError>> {
+    await this.pretendToThink()
+    if (!text.trim()) return Result.err({ type: 'empty_recipe_text', message: 'Dicte ou colle une recette.' })
+    return Result.ok(fakeParsedRecipeDraft)
+  }
+
+  async parseRecipeAudio(_audioUri: string): Promise<Result<ParsedRecipeDraft, ApiError>> {
+    await this.pretendToThink()
+    return Result.ok(fakeParsedRecipeDraft)
   }
 
   async getRecipes(): Promise<Recipe[]> {

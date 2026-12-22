@@ -25,4 +25,6 @@ export interface AiSettings {
   /** The active provider's vision/text model — `''` when unset (Ollama only). */
   models: { vision: string; text: string }
   access: AiAccess
+  /** Absent on older servers — treat as no audio dictation. */
+  capabilities?: { audioDictation: boolean }
 }
