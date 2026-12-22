@@ -8,6 +8,13 @@ import { OllamaRecipeGenerationAdapter } from './ollama-recipe-generation.adapte
 import { GeminiFridgeScanExtractionAdapter } from './gemini-fridge-scan-extraction.adapter.js'
 import { OpenAiFridgeScanExtractionAdapter } from './openai-fridge-scan-extraction.adapter.js'
 import { OllamaFridgeScanExtractionAdapter } from './ollama-fridge-scan-extraction.adapter.js'
+import { GeminiRecipeTextParsingAdapter } from './gemini-recipe-text-parsing.adapter.js'
+import { OpenAiRecipeTextParsingAdapter } from './openai-recipe-text-parsing.adapter.js'
+import { OllamaRecipeTextParsingAdapter } from './ollama-recipe-text-parsing.adapter.js'
+import { OpenAiCompatibleTranscriptionAdapter } from './openai-compatible-transcription.adapter.js'
+import { TranscribingRecipeTextParsingAdapter } from './transcribing-recipe-text-parsing.adapter.js'
+import type { RecipeTextParsingPort } from '#domain/recipe/interfaces/recipe-text-parsing-port.interface'
+import { RecipeTextParsingUnavailableError } from '#domain/recipe/recipe-text-parsing.errors'
 import type { AiSettingsProvider } from '#domain/settings/interfaces/ai-settings-provider.interface'
 import type { AiQuotaPort } from '#domain/settings/interfaces/ai-quota-port.interface'
 import type { ReceiptExtractionPort } from '#domain/receipt/interfaces/receipt-extraction-port.interface'
@@ -159,6 +166,73 @@ const fridgeScanExtraction = createResolver<FridgeScanExtractionPort>(
     },
   }),
 )
+
+/**
+ * Wraps a text-only adapter with the optional transcription service when one
+ * is configured, so `supportsAudio` reflects what this instance can really do.
+ */
+export function withOptionalTranscription(adapter: RecipeTextParsingPort): RecipeTextParsingPort {
+  const url = env.get('TRANSCRIPTION_URL', '')
+  if (adapter.supportsAudio || !url) return adapter
+  return new TranscribingRecipeTextParsingAdapter(
+    adapter,
+    new OpenAiCompatibleTranscriptionAdapter(
+      url,
+      env.get('TRANSCRIPTION_MODEL', 'whisper-1'),
+      env.get('TRANSCRIPTION_API_KEY', ''),
+    ),
+  )
+}
+
+const recipeTextParsing = createResolver<RecipeTextParsingPort>(
+  (provider) => {
+    switch (provider) {
+      case 'gemini':
+        return new GeminiRecipeTextParsingAdapter(env.get('GEMINI_API_KEY', ''))
+      case 'openai':
+        return new OpenAiRecipeTextParsingAdapter(env.get('OPENAI_API_KEY', ''))
+      case 'ollama':
+        return withOptionalTranscription(
+          new OllamaRecipeTextParsingAdapter(
+            env.get('OLLAMA_BASE_URL', 'http://localhost:11434'),
+            env.get('OLLAMA_TEXT_MODEL', ''),
+          ),
+        )
+    }
+  },
+  (provider) => new RecipeTextParsingUnavailableError(provider),
+  (adapter, onSuccess) => ({
+    supportsAudio: adapter.supportsAudio,
+    async parseText(input) {
+      const draft = await adapter.parseText(input)
+      await onSuccess()
+      return draft
+    },
+    async parseAudio(input) {
+      const draft = await adapter.parseAudio(input)
+      await onSuccess()
+      return draft
+    },
+  }),
+)
+
+/** Whether recipe dictation by audio works with this provider on this instance. */
+export function providerSupportsAudioDictation(provider: AiProvider): boolean {
+  return provider !== 'ollama' || env.get('TRANSCRIPTION_URL', '') !== ''
+}
+
+export function __setRecipeTextParsingOverrideForTests(port: RecipeTextParsingPort | null): void {
+  recipeTextParsing.setOverrideForTests(port)
+}
+
+export function resolveRecipeTextParsingAdapter(
+  settings: AiSettingsProvider,
+  quota: AiQuotaPort,
+  clock: Clock,
+  householdId: string | null,
+): Promise<RecipeTextParsingPort> {
+  return recipeTextParsing.resolve(settings, quota, clock, householdId)
+}
 
 export function __setReceiptExtractionOverrideForTests(port: ReceiptExtractionPort | null): void {
   receiptExtraction.setOverrideForTests(port)
