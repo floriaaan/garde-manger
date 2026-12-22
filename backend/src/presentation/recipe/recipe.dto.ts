@@ -32,6 +32,7 @@ export interface RecipeDto {
   source: string
   instructions: string
   preparationTime: number | null
+  servings: number | null
   tags: string[]
   imageKey: string | null
   ingredients: RecipeIngredientDto[]
@@ -66,6 +67,7 @@ export function toRecipeDto(recipe: Recipe): RecipeDto {
     source: recipe.source.value,
     instructions: recipe.instructions,
     preparationTime: recipe.preparationTime,
+    servings: recipe.servings,
     tags: recipe.tags,
     imageKey: recipe.imageKey,
     ingredients: recipe.ingredients.map((i) => ({

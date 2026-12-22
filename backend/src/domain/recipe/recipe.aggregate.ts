@@ -23,6 +23,7 @@ interface RecipeProps {
   source: RecipeSource
   instructions: string
   preparationTime: number | null
+  servings: number | null
   tags: string[]
   imageKey: string | null
   ingredients: RecipeIngredient[]
@@ -55,6 +56,7 @@ export interface CreateRecipeProps {
   ingredients: CreateRecipeIngredientProps[]
   description?: string | null
   preparationTime?: number | null
+  servings?: number | null
   tags?: string[]
   imageKey?: string | null
   createdAt: Date
@@ -87,6 +89,7 @@ export class Recipe extends AggregateRoot<string> {
       source: params.source,
       instructions: params.instructions,
       preparationTime: params.preparationTime ?? null,
+      servings: params.servings ?? null,
       tags: params.tags ?? [],
       imageKey: params.imageKey ?? null,
       ingredients,
@@ -143,6 +146,10 @@ export class Recipe extends AggregateRoot<string> {
 
   get preparationTime(): number | null {
     return this.props.preparationTime
+  }
+
+  get servings(): number | null {
+    return this.props.servings
   }
 
   get tags(): string[] {

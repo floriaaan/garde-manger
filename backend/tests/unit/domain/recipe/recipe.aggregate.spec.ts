@@ -22,8 +22,25 @@ test.group('Recipe', () => {
     const recipe = buildRecipe()
     assert.isNull(recipe.description)
     assert.isNull(recipe.preparationTime)
+    assert.isNull(recipe.servings)
     assert.isNull(recipe.imageKey)
     assert.deepEqual(recipe.tags, [])
+  })
+
+  test('create() keeps servings', ({ assert }) => {
+    const source = RecipeSource.create('user')
+    if (!source.ok) throw new Error('unreachable')
+    const recipe = Recipe.create({
+      id: 'rc_2',
+      householdId: 'h_1',
+      title: 'Soupe',
+      source: source.value,
+      instructions: 'Mixer.',
+      servings: 4,
+      ingredients: [],
+      createdAt: new Date('2026-08-26T10:00:00Z'),
+    })
+    assert.equal(recipe.servings, 4)
   })
 
   test('create() builds internal RecipeIngredient entities scoped to the recipe', ({ assert }) => {

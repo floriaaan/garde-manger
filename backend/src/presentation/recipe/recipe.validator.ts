@@ -26,6 +26,7 @@ export const saveRecipeValidator = vine.compile(
     instructions: vine.string().trim().minLength(1),
     description: vine.string().trim().optional().nullable(),
     preparationTime: vine.number().positive().optional().nullable(),
+    servings: vine.number().withoutDecimals().min(1).max(100).optional().nullable(),
     tags: vine.array(vine.string().trim()).optional(),
     ingredients: vine.array(ingredientSchema).minLength(1),
   }),
