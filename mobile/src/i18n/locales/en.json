@@ -1297,6 +1297,7 @@
     "open_summary": "View changes and the last synchronization result"
   },
   "shopping-plan": {
+    "from_routine": "From your routines",
     "unit_label": "Unit",
     "amount_label": "Quantity",
     "edit_item": "Edit {{name}}, {{quantity}}",

@@ -2,9 +2,14 @@ import { ValueObject } from '#domain/shared/value-object'
 import { Result } from '#domain/shared/result'
 import type { ValidationError } from '#domain/shared/validation-error'
 
-export type ShoppingItemSourceValue = 'manual' | 'auto_expired' | 'recipe'
+export type ShoppingItemSourceValue = 'manual' | 'auto_expired' | 'recipe' | 'routine'
 
-const VALID_SOURCES: readonly ShoppingItemSourceValue[] = ['manual', 'auto_expired', 'recipe']
+const VALID_SOURCES: readonly ShoppingItemSourceValue[] = [
+  'manual',
+  'auto_expired',
+  'recipe',
+  'routine',
+]
 
 interface ShoppingItemSourceProps {
   value: ShoppingItemSourceValue
