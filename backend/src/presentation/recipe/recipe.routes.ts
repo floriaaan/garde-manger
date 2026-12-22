@@ -11,6 +11,7 @@ router
   .group(() => {
     router.get('/recipes', [RecipeController, 'index'])
     router.post('/recipes', [RecipeController, 'store'])
+    router.post('/recipes/parse', [RecipeController, 'parse'])
     router.get('/recipes/suggestions', [RecipeController, 'suggestions'])
     router.get('/recipes/:id', [RecipeController, 'show'])
     router.post('/recipes/:id/cooked', [RecipeController, 'cooked'])

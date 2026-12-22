@@ -16,6 +16,13 @@ import { ShowRecipe } from '#application/recipe/show-recipe.use-case'
 import { DeleteRecipe } from '#application/recipe/delete-recipe.use-case'
 import { UpdateRecipeState } from '#application/recipe/update-recipe-state.use-case'
 import { CookRecipe } from '#application/recipe/cook-recipe.use-case'
+import { ParseRecipeDraft } from '#application/recipe/parse-recipe-draft.use-case'
+import {
+  parseRecipeTextValidator,
+  RECIPE_AUDIO_CONTENT_TYPES,
+  RECIPE_AUDIO_RULES,
+} from './parse-recipe.validator.js'
+import { readFile } from 'node:fs/promises'
 
 export default class RecipeController {
   async index(ctx: HttpContext) {
@@ -79,6 +86,67 @@ export default class RecipeController {
         return result
       },
       { isError: (r) => !r.ok },
+    )
+  }
+
+  /**
+   * Dictated (multipart `audio`) or pasted (`text`) recipe → editable draft.
+   * Never persists. Logs only counts and the mode — never the dictated
+   * content, which is the user's personal free text.
+   */
+  async parse(ctx: HttpContext) {
+    requireAuthenticatedUser(ctx)
+    return traceAction(
+      ctx,
+      'recipe',
+      ParseRecipeDraft,
+      async () => {
+        const startedAt = performance.now()
+        const { text, language } = await ctx.request.validateUsing(parseRecipeTextValidator)
+        const file = ctx.request.file('audio', RECIPE_AUDIO_RULES)
+        const mode = file ? 'audio' : 'text'
+
+        if (file && (!file.isValid || !file.tmpPath)) {
+          const { status, body } = serializeError('unsupported_format')
+          ctx.response.status(status).json(body)
+          return { ok: false as const }
+        }
+        const audio = file
+          ? {
+              buffer: await readFile(file.tmpPath!),
+              mimeType: RECIPE_AUDIO_CONTENT_TYPES[file.extname ?? 'm4a'] ?? 'audio/mp4',
+            }
+          : undefined
+
+        const parseRecipeDraft = await resolveBinding(ctx, 'recipe.parseRecipeDraft')
+        const result = await parseRecipeDraft.execute({
+          householdId: ctx.household.id,
+          text,
+          audio,
+          language,
+        })
+        const durationMs = Math.round(performance.now() - startedAt)
+
+        if (!result.ok) {
+          ctx.logger.info({ mode, outcome: result.error, durationMs }, 'recipe draft parsing refused')
+          const { status, body } = serializeError(result.error)
+          ctx.response.status(status).json(body)
+          return result
+        }
+        ctx.logger.info(
+          {
+            mode,
+            durationMs,
+            ingredientCount: result.value.ingredients.length,
+            uncertainCount: result.value.ingredients.filter((i) => i.uncertain).length,
+            stepCount: result.value.steps.length,
+          },
+          'recipe draft parsed',
+        )
+        ctx.response.json({ draft: result.value })
+        return result
+      },
+      { isError: (r) => !r.ok, action: 'recipe.parse_draft' },
     )
   }
 

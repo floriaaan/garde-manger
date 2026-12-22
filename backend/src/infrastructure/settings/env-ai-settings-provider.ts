@@ -7,6 +7,7 @@ import type { EffectiveAiSettings } from '#domain/settings/effective-ai-settings
 import type { AiAccess } from '#domain/settings/ai-access'
 import type { AiProvider } from '#domain/settings/ai-provider.vo'
 import { parseAllowedProviders } from '#domain/settings/ai-provider.vo'
+import { providerSupportsAudioDictation } from './ai-provider-registry.js'
 import type { Clock } from '#domain/shared/clock.interface'
 
 /**
@@ -55,6 +56,7 @@ export class EnvAiSettingsProvider implements AiSettingsProvider {
       canChooseProvider: !hosted,
       models: this.modelsFor(activeProvider),
       access: await this.resolveAccess(householdId, hosted),
+      capabilities: { audioDictation: providerSupportsAudioDictation(activeProvider) },
     }
   }
 

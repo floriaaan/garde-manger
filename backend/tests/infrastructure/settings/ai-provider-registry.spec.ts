@@ -29,6 +29,7 @@ function fakeSettings(
         availableProviders: overrides.availableProviders ?? [provider],
         canChooseProvider: true,
         models: { vision: '', text: '' },
+        capabilities: { audioDictation: false },
         access: {
           plan: 'self-hosted',
           used: 0,

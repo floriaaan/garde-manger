@@ -21,4 +21,6 @@ export interface EffectiveAiSettings {
    */
   models: { vision: string; text: string }
   access: AiAccess
+  /** What the active provider can do on this instance — `audioDictation` hides the mic when false. */
+  capabilities: { audioDictation: boolean }
 }
