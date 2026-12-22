@@ -166,6 +166,11 @@ OPENAI_API_KEY=...
 OLLAMA_BASE_URL=http://host.docker.internal:11434   # Ollama installed on the server
 OLLAMA_VISION_MODEL=llava                           # must read images
 OLLAMA_TEXT_MODEL=llama3.1
+
+# Optional: speech-to-text for recipe dictation with Ollama (Gemini/OpenAI
+# transcribe on their own). Any OpenAI-compatible /audio/transcriptions server.
+# TRANSCRIPTION_URL=http://host.docker.internal:8000/v1
+# TRANSCRIPTION_MODEL=Systran/faster-whisper-small
 ```
 
 The active provider can then be switched at runtime from the app's settings ([ADR 0007](docs/adr/0007-provider-ia-changeable-a-chaud.md)).
