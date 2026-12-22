@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { FlatList, ScrollView } from 'react-native'
 import { router } from 'expo-router'
-import { Text, YStack } from '../shared/tamagui-typed.js'
+import { Text, XStack, YStack } from '../shared/tamagui-typed.js'
 import { AppShell, shellContentStyle, useAppShellLayout } from '../shared/app-shell.js'
 import { ScreenHeader } from '../shared/screen-header.js'
 import { Chip, CHIP_ICON_SIZE } from '../shared/chip.js'
@@ -17,7 +17,7 @@ import { SkeletonCard, SkeletonGroup } from '../shared/skeleton.js'
 import { EmptyStateLottie } from '../shared/empty-state-lottie.js'
 import { useSoftPalette } from '../dashboard/soft-palette.js'
 import type { SoftPalette } from '../dashboard/soft-palette.js'
-import { ArchiveIcon, StarIcon, ChefHatIcon, ClockIcon, SearchIcon, SparklesIcon, TagIcon } from '../dashboard/dashboard-icons.js'
+import { ArchiveIcon, StarIcon, ChefHatIcon, ClockIcon, SearchIcon, SparklesIcon, TagIcon, PlusIcon } from '../dashboard/dashboard-icons.js'
 import { FormField } from '../fridge/form-field.js'
 import { CORNER_ROTATION, RecipeCard } from './recipe-card.js'
 import { TonightRail } from './tonight-rail.js'
@@ -214,6 +214,16 @@ export function RecipeListScreen() {
               title={t('dashboard.recipes')}
               subtitle={recipesQuery.isPending ? undefined : `${recipes.length} recette${recipes.length > 1 ? 's' : ''}`}
               trailing={
+                <XStack gap="$2" alignItems="center">
+                <PillButton
+                  testID="recipes-new"
+                  label={t('recipe.editor.write')}
+                  accessibilityLabel={t('recipe.editor.new_recipe')}
+                  onPress={() => router.push('/(tabs)/recipes/new')}
+                  palette={palette}
+                  tone="quiet"
+                  icon={(color) => <PlusIcon size={15} color={color} />}
+                />
                 <PillButton
                   testID="recipes-generate"
                   label={t('recipe.generate')}
@@ -222,6 +232,7 @@ export function RecipeListScreen() {
                   palette={palette}
                   icon={(color) => <SparklesIcon size={15} color={color} />}
                 />
+                </XStack>
               }
             />
             <LibraryFilters

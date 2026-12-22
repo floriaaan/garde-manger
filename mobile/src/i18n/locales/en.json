@@ -950,7 +950,8 @@
       "discard_title": "Discard this recipe?",
       "discard_message": "What you typed won’t be saved.",
       "discard_confirm": "Discard",
-      "keep_editing": "Keep editing"
+      "keep_editing": "Keep editing",
+      "write": "Write"
     }
   },
   "settings": {

@@ -988,7 +988,8 @@
       "discard_title": "Abandonner la recette ?",
       "discard_message": "Ta saisie ne sera pas enregistrée.",
       "discard_confirm": "Abandonner",
-      "keep_editing": "Continuer"
+      "keep_editing": "Continuer",
+      "write": "Écrire"
     }
   },
   "settings": {
