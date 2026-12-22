@@ -860,3 +860,64 @@ test('AI job payloads capture the selected locale after live switches', async ()
     globalThis.fetch = originalFetch
   }
 })
+
+describe('recipe creation and dictation', () => {
+  const parsedDraft = {
+    title: 'Crêpes', servings: 4,
+    ingredients: [{ label: 'Sel', quantity: null, unit: null, uncertain: true }],
+    steps: ['Mélanger.'],
+  }
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch
+  })
+
+  test('saveRecipe() POSTs /api/recipes with source "user"', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      status: 201, ok: true, json: () => Promise.resolve({ recipe: { id: 'rc_1' } }),
+    })
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    const result = await new HttpFridgeConnector().saveRecipe({
+      title: 'Crêpes', instructions: '1. Mélanger.', servings: 4, preparationTime: null,
+      description: null, tags: [], ingredients: [{ label: 'Farine', quantity: 250, unit: 'g', productId: null }],
+    })
+    expect(result).toEqual({ ok: true, value: { id: 'rc_1' } })
+    const [url, init] = fetchMock.mock.calls.at(-1)!
+    expect(url).toContain('/api/recipes')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body)).toMatchObject({ source: 'user', title: 'Crêpes', servings: 4 })
+  })
+
+  test('parseRecipeText() returns the draft', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      status: 200, ok: true, json: () => Promise.resolve({ draft: parsedDraft }),
+    })
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    const result = await new HttpFridgeConnector().parseRecipeText('des crêpes')
+    expect(result).toEqual({ ok: true, value: parsedDraft })
+    const [url, init] = fetchMock.mock.calls.at(-1)!
+    expect(url).toContain('/api/recipes/parse')
+    expect(JSON.parse(init.body)).toMatchObject({ text: 'des crêpes' })
+  })
+
+  test('parseRecipeAudio() uploads the recording as the "audio" part', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      status: 200, ok: true, json: () => Promise.resolve({ draft: parsedDraft }),
+    })
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    const result = await new HttpFridgeConnector().parseRecipeAudio('file://recording.m4a')
+    expect(result).toEqual({ ok: true, value: parsedDraft })
+    const [url, init] = fetchMock.mock.calls.at(-1)!
+    expect(url).toContain('/api/recipes/parse')
+    expect(init.body.get('audio')).toBeTruthy()
+  })
+
+  test('parse errors are mapped to Result.err', async () => {
+    globalThis.fetch = jest.fn().mockResolvedValue({
+      status: 422, ok: false,
+      json: () => Promise.resolve({ error: { type: 'audio_dictation_unavailable', message: 'x' } }),
+    }) as unknown as typeof fetch
+    const result = await new HttpFridgeConnector().parseRecipeAudio('file://recording.m4a')
+    expect(result.ok).toBe(false)
+  })
+})

@@ -40,6 +40,7 @@ export function toDomain(row: RecipeModel, stats: RecipeCookStats = NEVER_COOKED
     source: source.value,
     instructions: row.instructions,
     preparationTime: row.preparationTime,
+    servings: row.servings,
     tags: row.tags,
     imageKey: row.imageKey,
     ingredients,

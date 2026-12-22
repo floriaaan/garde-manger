@@ -15,6 +15,7 @@ import type {
 } from '#domain/settings/interfaces/apple-subscription-port.interface'
 import type { BillingPort } from '#domain/settings/interfaces/billing-port.interface'
 import type { AiQuotaPort } from '#domain/settings/interfaces/ai-quota-port.interface'
+import type { RecipeTextParsingPort } from '#domain/recipe/interfaces/recipe-text-parsing-port.interface'
 import type { ReceiptExtractionPort } from '#domain/receipt/interfaces/receipt-extraction-port.interface'
 import type { RecipeGenerationPort } from '#domain/recipe/interfaces/recipe-generation-port.interface'
 import type { FridgeScanExtractionPort } from '#domain/fridge/interfaces/fridge-scan-extraction-port.interface'
@@ -153,6 +154,16 @@ export default class SettingsProvider {
         resolveReceiptExtractionAdapter(aiSettingsProvider, quota, clock, householdId)
     })
 
+    this.app.container.singleton('settings.resolveRecipeTextParsingPort', async () => {
+      const { resolveRecipeTextParsingAdapter } =
+        await import('#infrastructure/settings/ai-provider-registry')
+      const aiSettingsProvider = await this.app.container.make('settings.aiSettingsProvider')
+      const quota = await this.app.container.make('settings.aiQuota')
+      const clock = await this.app.container.make('shared.clock')
+      return (householdId: string | null) =>
+        resolveRecipeTextParsingAdapter(aiSettingsProvider, quota, clock, householdId)
+    })
+
     this.app.container.singleton('settings.resolveRecipeGenerationPort', async () => {
       const { resolveRecipeGenerationAdapter } =
         await import('#infrastructure/settings/ai-provider-registry')
@@ -201,6 +212,9 @@ declare module '@adonisjs/core/types' {
     'settings.resolveReceiptExtractionPort': (
       householdId: string | null,
     ) => Promise<ReceiptExtractionPort>
+    'settings.resolveRecipeTextParsingPort': (
+      householdId: string | null,
+    ) => Promise<RecipeTextParsingPort>
     'settings.resolveRecipeGenerationPort': (
       householdId: string | null,
     ) => Promise<RecipeGenerationPort>

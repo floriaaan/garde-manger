@@ -38,6 +38,9 @@ export default class RecipeModel extends BaseModel {
   declare preparationTime: number | null
 
   @column()
+  declare servings: number | null
+
+  @column()
   declare tags: string[]
 
   @column({ columnName: 'image_key' })

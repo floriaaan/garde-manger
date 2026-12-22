@@ -7,6 +7,7 @@ import type { AuthMethod } from '../identity/auth-method.js'
 import type { LinkedAccount } from '../identity/linked-account.js'
 import type { ShoppingItem, CreateShoppingItemInput, UpdateShoppingItemInput } from '../shopping-list/shopping-item.js'
 import type { Recipe } from '../recipe/recipe.js'
+import type { ParsedRecipeDraft, SaveRecipeInput } from '../recipe/parsed-recipe-draft.js'
 import type { Product, CreateProductInput, UpdateProductInput } from '../fridge/product.js'
 import type { RecordProductOutcomeInput, RecordedProductOutcome } from '../fridge/product-outcome.js'
 import type { ProductOutcomeStats } from '../fridge/product-outcome-stats.js'
@@ -93,6 +94,12 @@ export interface FridgeConnector {
   enqueueRecipeGeneration(prompt?: string): Promise<Result<Job, ApiError>>
   updateRecipeState(recipeId: string, state: { isArchived?: boolean; isFavorite?: boolean }): Promise<Result<Recipe, ApiError>>
   deleteRecipe(recipeId: string): Promise<Result<void, ApiError>>
+  /** `POST /api/recipes` with `source: 'user'` — the only way a reviewed draft is kept. */
+  saveRecipe(input: SaveRecipeInput): Promise<Result<Recipe, ApiError>>
+  /** `POST /api/recipes/parse` — pasted text → editable draft. Persists nothing. */
+  parseRecipeText(text: string): Promise<Result<ParsedRecipeDraft, ApiError>>
+  /** `POST /api/recipes/parse` — recorded voice message (local file URI) → editable draft. */
+  parseRecipeAudio(audioUri: string): Promise<Result<ParsedRecipeDraft, ApiError>>
   /**
    * "J'ai cuisiné." `productIds` are the garde-manger products this meal used
    * up — sent from here because this is where the rapprochement between an

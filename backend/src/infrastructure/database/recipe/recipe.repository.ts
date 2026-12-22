@@ -83,6 +83,7 @@ export class LucidRecipeRepository implements RecipeRepository {
           source: recipe.source.value,
           instructions: recipe.instructions,
           preparationTime: recipe.preparationTime,
+          servings: recipe.servings,
           tags: recipe.tags,
           imageKey: recipe.imageKey,
         },

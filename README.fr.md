@@ -166,6 +166,12 @@ OPENAI_API_KEY=...
 OLLAMA_BASE_URL=http://host.docker.internal:11434   # Ollama installé sur le serveur
 OLLAMA_VISION_MODEL=llava                           # doit lire les images
 OLLAMA_TEXT_MODEL=llama3.1
+
+# Optionnel : transcription audio pour la dictée de recettes avec Ollama
+# (Gemini/OpenAI transcrivent eux-mêmes). Tout serveur /audio/transcriptions
+# compatible OpenAI.
+# TRANSCRIPTION_URL=http://host.docker.internal:8000/v1
+# TRANSCRIPTION_MODEL=Systran/faster-whisper-small
 ```
 
 Le fournisseur actif se change ensuite à chaud depuis les réglages de l’app ([ADR 0007](docs/adr/0007-provider-ia-changeable-a-chaud.md)).

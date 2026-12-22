@@ -5,6 +5,7 @@ import type { SaveRecipe } from '#application/recipe/save-recipe.use-case'
 import type { CookRecipe } from '#application/recipe/cook-recipe.use-case'
 import type { UpdateRecipeState } from '#application/recipe/update-recipe-state.use-case'
 import type { DeleteRecipe } from '#application/recipe/delete-recipe.use-case'
+import type { ParseRecipeDraft } from '#application/recipe/parse-recipe-draft.use-case'
 import type { ApplicationService } from '@adonisjs/core/types'
 import type { RecipeRepository } from '#domain/recipe/interfaces/recipe-repository.interface'
 
@@ -38,6 +39,11 @@ export default class RecipeProvider {
         await resolver.make('shared.idGenerator'),
         await resolver.make('shared.clock'),
       )
+    })
+
+    this.app.container.bind('recipe.parseRecipeDraft', async (resolver) => {
+      const { ParseRecipeDraft } = await import('#application/recipe/parse-recipe-draft.use-case')
+      return new ParseRecipeDraft(await resolver.make('settings.resolveRecipeTextParsingPort'))
     })
 
     this.app.container.bind('recipe.cookRecipe', async (resolver) => {
@@ -74,6 +80,7 @@ declare module '@adonisjs/core/types' {
     'recipe.showRecipe': ShowRecipe
     'recipe.createSuggestRecipes': (householdId: string) => Promise<SuggestRecipes>
     'recipe.saveRecipe': SaveRecipe
+    'recipe.parseRecipeDraft': ParseRecipeDraft
     'recipe.cookRecipe': CookRecipe
     'recipe.updateRecipeState': UpdateRecipeState
     'recipe.deleteRecipe': DeleteRecipe

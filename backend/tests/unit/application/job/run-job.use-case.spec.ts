@@ -179,6 +179,7 @@ test('one hosted fridge scan uses one quota unit across all photos and partial r
         availableProviders: ['gemini'],
         canChooseProvider: true,
         models: { vision: '', text: '' },
+        capabilities: { audioDictation: false },
         access: {
           plan: 'free',
           used,

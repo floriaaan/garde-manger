@@ -281,6 +281,23 @@ test.group('recipe: suggestions, save, list, detail, delete', (group) => {
     cooked.assertBodyContains({ error: { type: 'recipe_not_found' } })
   })
 
+  test('save persists servings and rejects zero servings', async ({ client, assert }) => {
+    const cookie = await signUpWithHousehold(client, 'recipe-servings@example.com')
+    const body = {
+      title: 'Salade de tomates',
+      source: 'user',
+      instructions: 'Couper, assaisonner.',
+      ingredients: [{ label: 'Tomate', quantity: 3, unit: 'piece' }],
+    }
+
+    const save = await client.post('/api/recipes').headers({ cookie }).json({ ...body, servings: 4 })
+    save.assertStatus(201)
+    assert.equal(save.body().recipe.servings, 4)
+
+    const zero = await client.post('/api/recipes').headers({ cookie }).json({ ...body, servings: 0 })
+    zero.assertStatus(422)
+  })
+
   test('save rejects an unknown source', async ({ client }) => {
     const cookie = await signUpWithHousehold(client, 'recipe-badsource@example.com')
     const response = await client

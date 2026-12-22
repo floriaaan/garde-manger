@@ -4,6 +4,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+- Recipe creation on mobile: a manual recipe editor (title, servings, time, ingredients, steps, tags), saved as a regular `user` recipe.
+- AI-assisted recipe dictation: record a voice message or paste notes, and the editor is pre-filled with a structured draft to review before saving. Nothing is saved automatically, and quantities that were not stated clearly are flagged instead of guessed. New endpoint `POST /api/recipes/parse` (persists nothing) and `capabilities.audioDictation` in the AI settings.
+- Recipes now have an optional `servings` field (new `recipe.servings` column).
+- Optional speech-to-text service (`TRANSCRIPTION_URL`, `TRANSCRIPTION_MODEL`, `TRANSCRIPTION_API_KEY`, any OpenAI-compatible `/audio/transcriptions` server) that enables audio dictation with Ollama. Without it, Ollama instances offer pasting only.
+
 ## [1.1.0]
 
 Changes since `1.0.2`.

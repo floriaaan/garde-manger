@@ -23,7 +23,7 @@ export interface ShoppingItem {
 export interface CreateShoppingItemInput {
   name: string
   quantity: { amount: number; unit: string }
-  source: 'manual' | 'auto_expired' | 'recipe'
+  source: 'manual' | 'auto_expired' | 'recipe' | 'routine'
   onDuplicate?: 'reject' | 'keep' | 'replace'
   existingItemId?: string
 }

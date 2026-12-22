@@ -26,6 +26,7 @@ export interface SaveRecipeInput {
   ingredients: SaveRecipeIngredientInput[]
   description?: string | null
   preparationTime?: number | null
+  servings?: number | null
   tags?: string[]
 }
 
@@ -66,6 +67,7 @@ export class SaveRecipe implements UseCase<SaveRecipeInput, ResultType<Recipe, V
         input.preparationTime !== null && input.preparationTime !== undefined
           ? Math.round(input.preparationTime)
           : null,
+      servings: input.servings ?? null,
       tags: input.tags ?? [],
       ingredients: input.ingredients.map((i) => ({
         id: this.idGenerator.next(),

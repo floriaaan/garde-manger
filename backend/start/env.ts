@@ -79,6 +79,11 @@ export default await Env.create(new URL('../', import.meta.url), {
   OLLAMA_BASE_URL: Env.schema.string.optional({ format: 'url', tld: false }),
   OLLAMA_VISION_MODEL: Env.schema.string.optional(),
   OLLAMA_TEXT_MODEL: Env.schema.string.optional(),
+  // Optional speech-to-text (OpenAI-compatible `/audio/transcriptions`) that
+  // gives recipe dictation to providers without audio input (Ollama).
+  TRANSCRIPTION_URL: Env.schema.string.optional({ format: 'url', tld: false }),
+  TRANSCRIPTION_MODEL: Env.schema.string.optional(),
+  TRANSCRIPTION_API_KEY: Env.schema.string.optional(),
 
   // Official SaaS instance only (`INSTANCE_MODE=hosted`): monthly AI call
   // quota per household, free vs. subscriber (cf. docs/adr/0014). Ignored on

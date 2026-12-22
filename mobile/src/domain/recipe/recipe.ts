@@ -28,6 +28,8 @@ export interface Recipe {
   source: string
   instructions: string
   preparationTime: number | null
+  /** Absent on older servers / AI recipes. */
+  servings?: number | null
   tags: string[]
   imageKey: string | null
   ingredients: RecipeIngredient[]

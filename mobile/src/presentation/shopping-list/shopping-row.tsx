@@ -166,7 +166,7 @@ export function ShoppingRow({
         onPressOut={row.pressOut}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: item.checked }}
-        accessibilityLabel={`${item.name}, ${item.quantity.amount} ${item.quantity.unit}`}
+        accessibilityLabel={`${item.name}, ${item.quantity.amount} ${item.quantity.unit}${item.source === 'routine' ? `, ${t('shopping-plan.from_routine')}` : ''}`}
         accessibilityHint={t('shopping-list.long_press_to_edit_or_delete')}
         android_ripple={ripple(palette.ink)}
         style={[pointerCursor, rippleClip(10)]}
@@ -207,6 +207,7 @@ export function ShoppingRow({
               )}
               <Text fontSize={12} fontWeight="500" color={palette.inkSecondary} marginTop="$0.5">
                 {item.quantity.amount} {item.quantity.unit}
+                {item.source === 'routine' ? ` · ${t('shopping-plan.from_routine')}` : ''}
               </Text>
             </YStack>
           </XStack>

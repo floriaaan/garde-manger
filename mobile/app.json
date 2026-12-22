@@ -43,6 +43,12 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Garde-manger utilise le micro pour que tu puisses dicter une recette."
+        }
+      ],
       "expo-iap",
       [
         "expo-localization",

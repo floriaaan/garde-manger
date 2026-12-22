@@ -18,6 +18,7 @@ import type { LinkedAccount } from '../../domain/identity/linked-account.js'
 import type { ApiError } from '../../domain/shared/api-error.js'
 import type { ShoppingItem, CreateShoppingItemInput, UpdateShoppingItemInput } from '../../domain/shopping-list/shopping-item.js'
 import type { Recipe } from '../../domain/recipe/recipe.js'
+import type { ParsedRecipeDraft, SaveRecipeInput } from '../../domain/recipe/parsed-recipe-draft.js'
 import type { Product, CreateProductInput, UpdateProductInput } from '../../domain/fridge/product.js'
 import type { RecordProductOutcomeInput, RecordedProductOutcome } from '../../domain/fridge/product-outcome.js'
 import type { ProductOutcomeStats } from '../../domain/fridge/product-outcome-stats.js'
@@ -654,6 +655,35 @@ export class HttpFridgeConnector implements FridgeConnector {
       { action: 'recipe.delete_recipe', attributes: { 'entity.id': recipeId } },
     )
     return result.ok ? Result.ok(undefined) : Result.err(result.error)
+  }
+
+  async saveRecipe(input: SaveRecipeInput): Promise<Result<Recipe, ApiError>> {
+    const result = await apiFetch<{ recipe: Recipe }>(
+      '/api/recipes',
+      { method: 'POST', body: JSON.stringify({ ...input, source: 'user' }) },
+      { action: 'recipe.save_recipe' },
+    )
+    return result.ok ? Result.ok(result.value.recipe) : Result.err(result.error)
+  }
+
+  async parseRecipeText(text: string): Promise<Result<ParsedRecipeDraft, ApiError>> {
+    const result = await apiFetch<{ draft: ParsedRecipeDraft }>(
+      '/api/recipes/parse',
+      { method: 'POST', body: JSON.stringify({ text, language: getLocale() }) },
+      { action: 'recipe.parse_draft', attributes: { 'recipe.parse_mode': 'text' } },
+    )
+    return result.ok ? Result.ok(result.value.draft) : Result.err(result.error)
+  }
+
+  async parseRecipeAudio(audioUri: string): Promise<Result<ParsedRecipeDraft, ApiError>> {
+    const formData = new FormData()
+    formData.append('language', getLocale())
+    await appendImagePart(formData, audioUri, 'recipe.m4a', 'audio')
+    const result = await apiFetchMultipart<{ draft: ParsedRecipeDraft }>('/api/recipes/parse', formData, {
+      action: 'recipe.parse_draft',
+      attributes: { 'recipe.parse_mode': 'audio' },
+    })
+    return result.ok ? Result.ok(result.value.draft) : Result.err(result.error)
   }
 
   async getProducts(params?: { location?: LocationValue; expiringWithinDays?: number }): Promise<Product[]> {

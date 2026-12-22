@@ -12,6 +12,8 @@ export default function RecipesLayout() {
           `usePreventRemove`, which catches the swipe, the Android back button
           and "Fermer" alike — an empty sheet just closes, as iOS expects. */}
       <Stack.Screen name="generate" options={{ presentation: 'modal' }} />
+      {/* The recipe editor: a modal sub-task like the composer, guarded by `usePreventRemove`. */}
+      <Stack.Screen name="new" options={{ presentation: 'modal' }} />
       <Stack.Screen name="[id]" />
     </Stack>
   )
