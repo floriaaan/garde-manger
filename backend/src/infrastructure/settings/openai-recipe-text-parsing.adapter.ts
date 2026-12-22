@@ -7,7 +7,10 @@ import type {
 import type { ParsedRecipeDraft } from '#domain/recipe/parsed-recipe-draft'
 import { buildRecipeTextParsingPrompt } from '#domain/recipe/recipe-text-parsing-prompt'
 import { parseParsedRecipeDraftJson } from '#domain/recipe/parsed-recipe-draft-parser'
-import { RecipeTextParsingUnavailableError } from '#domain/recipe/recipe-text-parsing.errors'
+import {
+  EmptyRecipeDictationError,
+  RecipeTextParsingUnavailableError,
+} from '#domain/recipe/recipe-text-parsing.errors'
 import { logAiAdapterFailure } from './log-ai-adapter-failure.js'
 
 const FEATURE = 'recipe-text-parsing'
@@ -64,6 +67,7 @@ export class OpenAiRecipeTextParsingAdapter implements RecipeTextParsingPort {
       logAiAdapterFailure(FEATURE, 'openai', error, 'transcription')
       throw error
     }
+    if (!transcript.trim()) throw new EmptyRecipeDictationError('empty transcript')
     return this.parseText({ text: transcript, language })
   }
 

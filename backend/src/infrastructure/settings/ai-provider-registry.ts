@@ -13,6 +13,7 @@ import { OpenAiRecipeTextParsingAdapter } from './openai-recipe-text-parsing.ada
 import { OllamaRecipeTextParsingAdapter } from './ollama-recipe-text-parsing.adapter.js'
 import { OpenAiCompatibleTranscriptionAdapter } from './openai-compatible-transcription.adapter.js'
 import { TranscribingRecipeTextParsingAdapter } from './transcribing-recipe-text-parsing.adapter.js'
+import { transcriptionServiceUrl } from './audio-dictation-capability.js'
 import type { RecipeTextParsingPort } from '#domain/recipe/interfaces/recipe-text-parsing-port.interface'
 import { RecipeTextParsingUnavailableError } from '#domain/recipe/recipe-text-parsing.errors'
 import type { AiSettingsProvider } from '#domain/settings/interfaces/ai-settings-provider.interface'
@@ -172,7 +173,7 @@ const fridgeScanExtraction = createResolver<FridgeScanExtractionPort>(
  * is configured, so `supportsAudio` reflects what this instance can really do.
  */
 export function withOptionalTranscription(adapter: RecipeTextParsingPort): RecipeTextParsingPort {
-  const url = env.get('TRANSCRIPTION_URL', '')
+  const url = transcriptionServiceUrl()
   if (adapter.supportsAudio || !url) return adapter
   return new TranscribingRecipeTextParsingAdapter(
     adapter,
@@ -215,11 +216,6 @@ const recipeTextParsing = createResolver<RecipeTextParsingPort>(
     },
   }),
 )
-
-/** Whether recipe dictation by audio works with this provider on this instance. */
-export function providerSupportsAudioDictation(provider: AiProvider): boolean {
-  return provider !== 'ollama' || env.get('TRANSCRIPTION_URL', '') !== ''
-}
 
 export function __setRecipeTextParsingOverrideForTests(port: RecipeTextParsingPort | null): void {
   recipeTextParsing.setOverrideForTests(port)

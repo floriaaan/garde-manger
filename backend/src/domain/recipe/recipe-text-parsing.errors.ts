@@ -14,3 +14,6 @@ export class AudioDictationUnavailableError extends Error {
     super(`Provider "${provider}" cannot transcribe audio and no transcription service is configured.`)
   }
 }
+
+/** Nothing was said (blank or silent recording) — refused before spending a model call. */
+export class EmptyRecipeDictationError extends Error {}

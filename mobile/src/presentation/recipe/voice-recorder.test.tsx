@@ -109,3 +109,22 @@ test('a refused microphone says so and records nothing', async () => {
   await waitFor(async () => expect((await view).getByText(/Micro refusé/)).toBeTruthy())
   expect(recorder.record).not.toHaveBeenCalled()
 })
+
+test('releasing before the recorder has started throws the take away', async () => {
+  let grant!: (value: { granted: boolean }) => void
+  const audio = jest.requireMock('expo-audio')
+  audio.requestRecordingPermissionsAsync.mockImplementationOnce(
+    () => new Promise((resolve) => { grant = resolve }),
+  )
+  const { view, onRecorded } = renderRecorder()
+  const mic = (await view).getByTestId('voice-recorder-mic')
+
+  await act(async () => fireEvent(mic, 'responderGrant', touch()))
+  // The permission dialog steals the gesture before recording starts.
+  await act(async () => fireEvent(mic, 'responderTerminate', touch()))
+  await act(async () => grant({ granted: true }))
+
+  await waitFor(() => expect(recorder.stop).toHaveBeenCalled())
+  expect((await view).queryByTestId('voice-recorder-timer')).toBeNull()
+  expect(onRecorded).not.toHaveBeenCalled()
+})

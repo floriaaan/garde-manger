@@ -42,6 +42,7 @@ export function useVoiceRecording(onAutoStop?: (uri: string | null) => void) {
 
   const stop = useCallback(async (): Promise<string | null> => {
     if (stateRef.current !== 'recording') return null
+    stateRef.current = 'idle'
     setState('idle')
     await recorder.stop()
     await setAudioModeAsync({ allowsRecording: false }).catch(() => {})
@@ -62,13 +63,16 @@ export function useVoiceRecording(onAutoStop?: (uri: string | null) => void) {
     }
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
     await recorder.prepareToRecordAsync()
-    recorder.record()
     setLevels([])
+    recorder.record()
+    // Synchronously, so a release racing this start sees it and can cancel.
+    stateRef.current = 'recording'
     setState('recording')
   }, [recorder])
 
   const cancel = useCallback(async () => {
     if (stateRef.current !== 'recording') return
+    stateRef.current = 'idle'
     setState('idle')
     await recorder.stop()
     await setAudioModeAsync({ allowsRecording: false }).catch(() => {})

@@ -52,6 +52,10 @@ export function VoiceRecorder({
   const scale = useRef(new Animated.Value(1)).current
   const pulse = useRef(new Animated.Value(1)).current
   const cancelled = useRef(false)
+  // Set as soon as the finger leaves (or the gesture is stolen, e.g. by the
+  // permission dialog): a `start()` still awaiting permission/prepare must
+  // then throw its take away instead of recording with nobody holding.
+  const released = useRef(true)
   const reduceMotion = useRef(false)
 
   useEffect(() => {
@@ -71,12 +75,15 @@ export function VoiceRecorder({
   const begin = useCallback(async () => {
     if (disabled) return
     cancelled.current = false
+    released.current = false
     haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
     if (!reduceMotion.current) Animated.spring(scale, { toValue: 1.25, useNativeDriver: true }).start()
     await start()
-  }, [disabled, scale, start])
+    if (released.current) await cancel()
+  }, [cancel, disabled, scale, start])
 
   const finish = useCallback(async () => {
+    released.current = true
     Animated.spring(scale, { toValue: 1, useNativeDriver: true }).start()
     Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start()
     if (cancelled.current) return
@@ -89,14 +96,24 @@ export function VoiceRecorder({
 
   const discard = useCallback(async () => {
     cancelled.current = true
+    released.current = true
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning))
     Animated.spring(scale, { toValue: 1, useNativeDriver: true }).start()
     Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start()
     await cancel()
   }, [cancel, scale, slide])
 
+  const beginRef = useRef(begin)
+  const finishRef = useRef(finish)
+  const discardRef = useRef(discard)
+  beginRef.current = begin
+  finishRef.current = finish
+  discardRef.current = discard
+  const disabledRef = useRef(disabled)
+  disabledRef.current = disabled
+
   const responder = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
+    onStartShouldSetPanResponder: () => !disabledRef.current,
     onPanResponderGrant: () => void beginRef.current(),
     onPanResponderMove: (_, gesture) => {
       if (cancelled.current) return
@@ -106,12 +123,6 @@ export function VoiceRecorder({
     onPanResponderRelease: () => void finishRef.current(),
     onPanResponderTerminate: () => void finishRef.current(),
   })).current
-  const beginRef = useRef(begin)
-  const finishRef = useRef(finish)
-  const discardRef = useRef(discard)
-  beginRef.current = begin
-  finishRef.current = finish
-  discardRef.current = discard
 
   const recording = state === 'recording'
   const bars = Array.from({ length: LEVEL_BAR_COUNT }, (_, i) => levels[i - (LEVEL_BAR_COUNT - levels.length)] ?? 0)

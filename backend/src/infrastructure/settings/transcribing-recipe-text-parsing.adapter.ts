@@ -5,6 +5,7 @@ import type {
 } from '#domain/recipe/interfaces/recipe-text-parsing-port.interface'
 import type { TranscriptionPort } from '#domain/recipe/interfaces/transcription-port.interface'
 import type { ParsedRecipeDraft } from '#domain/recipe/parsed-recipe-draft'
+import { EmptyRecipeDictationError } from '#domain/recipe/recipe-text-parsing.errors'
 
 /** Gives a text-only provider audio support by transcribing first. */
 export class TranscribingRecipeTextParsingAdapter implements RecipeTextParsingPort {
@@ -24,6 +25,7 @@ export class TranscribingRecipeTextParsingAdapter implements RecipeTextParsingPo
     ...audio
   }: RecipeAudioInput & { language?: AiLanguage }): Promise<ParsedRecipeDraft> {
     const text = await this.transcription.transcribe(audio)
+    if (!text.trim()) throw new EmptyRecipeDictationError('empty transcript')
     return this.inner.parseText({ text, language })
   }
 }

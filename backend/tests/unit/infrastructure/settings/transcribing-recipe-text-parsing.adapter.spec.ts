@@ -3,6 +3,7 @@ import { TranscribingRecipeTextParsingAdapter } from '#infrastructure/settings/t
 import { withOptionalTranscription } from '#infrastructure/settings/ai-provider-registry'
 import type { RecipeTextParsingPort } from '#domain/recipe/interfaces/recipe-text-parsing-port.interface'
 import type { ParsedRecipeDraft } from '#domain/recipe/parsed-recipe-draft'
+import { EmptyRecipeDictationError } from '#domain/recipe/recipe-text-parsing.errors'
 
 const draft: ParsedRecipeDraft = { title: 'Soupe', servings: 2, ingredients: [], steps: ['Mixer.'] }
 
@@ -52,4 +53,19 @@ test.group('TranscribingRecipeTextParsingAdapter', () => {
     const capable: RecipeTextParsingPort = { ...textOnly([]), supportsAudio: true }
     assert.strictEqual(withOptionalTranscription(capable), capable)
   })
+
+  test('an empty transcript is refused before any model call', async ({ assert }) => {
+    const calls: string[] = []
+    const adapter = new TranscribingRecipeTextParsingAdapter(textOnly(calls), {
+      async transcribe() {
+        return '   '
+      },
+    })
+    await assert.rejects(
+      () => adapter.parseAudio({ buffer: Buffer.from('x'), mimeType: 'audio/mp4' }),
+      EmptyRecipeDictationError as never,
+    )
+    assert.deepEqual(calls, [])
+  })
 })
+

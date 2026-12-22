@@ -107,6 +107,10 @@ export default class RecipeController {
         const mode = file ? 'audio' : 'text'
 
         if (file && (!file.isValid || !file.tmpPath)) {
+          ctx.logger.info(
+            { mode, outcome: 'unsupported_format', durationMs: Math.round(performance.now() - startedAt) },
+            'recipe draft parsing refused',
+          )
           const { status, body } = serializeError('unsupported_format')
           ctx.response.status(status).json(body)
           return { ok: false as const }

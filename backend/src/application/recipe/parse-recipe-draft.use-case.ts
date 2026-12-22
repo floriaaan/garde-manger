@@ -7,6 +7,7 @@ import type { ParsedRecipeDraft } from '#domain/recipe/parsed-recipe-draft'
 import type { AiLanguage } from '#domain/shared/ai-language'
 import {
   AudioDictationUnavailableError,
+  EmptyRecipeDictationError,
   RecipeTextParsingFailedError,
   RecipeTextParsingUnavailableError,
 } from '#domain/recipe/recipe-text-parsing.errors'
@@ -61,8 +62,12 @@ export class ParseRecipeDraft implements UseCase<
       if (error instanceof AudioDictationUnavailableError) {
         return Result.err('audio_dictation_unavailable')
       }
+      if (error instanceof EmptyRecipeDictationError) return Result.err('empty_recipe_text')
       if (error instanceof RecipeTextParsingFailedError) return Result.err('recipe_parsing_failed')
-      throw error
+      // Provider SDK / transcription failures (network, 5xx, provider-side
+      // limits): already logged by the adapter with their cause; the user
+      // gets the same retryable 502, not an opaque 500.
+      return Result.err('recipe_parsing_failed')
     }
   }
 }
