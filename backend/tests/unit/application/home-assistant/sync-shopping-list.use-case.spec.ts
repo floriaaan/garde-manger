@@ -495,4 +495,80 @@ test.group('SyncShoppingList', () => {
     assert.isNull(reread?.lastError)
     assert.isNotNull(reread?.lastSyncAt)
   })
+
+  function sync(
+    links: FakeHomeAssistantLinkRepository,
+    items: FakeShoppingItemRepository,
+    client: RecordingHomeAssistantClient,
+  ) {
+    return new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({ householdId: 'household-1' })
+  }
+
+  test('two_way: a list that stores no quantity does not erase the one known here', async ({
+    assert,
+  }) => {
+    const items = new FakeShoppingItemRepository()
+    const item = localItem()
+    const quantity = Quantity.create(2, 'kg')
+    if (!quantity.ok) throw new Error('bad fixture')
+    item.update({ quantity: quantity.value }, new Date('2026-09-01T00:00:00.000Z'))
+    item.markSynced('ha-1', new Date('2026-09-02T00:00:00.000Z'))
+    await items.save(item)
+
+    await sync(
+      await linkedRepo('two_way'),
+      items,
+      new RecordingHomeAssistantClient([
+        { uid: 'ha-1', summary: 'Lait', description: null, status: 'completed' },
+      ]),
+    )
+
+    const reread = await items.findById('item-1')
+    assert.isTrue(reread?.checked)
+    assert.equal(reread?.quantity.amount, 2)
+    assert.equal(reread?.quantity.unit, 'kg')
+  })
+
+  test('two_way: an item ticked before being paired by name is sent, not unticked', async ({
+    assert,
+  }) => {
+    const links = await linkedRepo('two_way')
+    const items = new FakeShoppingItemRepository()
+    const item = localItem()
+    item.toggle(new Date('2026-09-03T00:00:00.000Z'))
+    await items.save(item)
+    const client = new RecordingHomeAssistantClient([
+      { uid: 'ha-1', summary: 'Lait', description: null, status: 'needs_action' },
+    ])
+
+    await sync(links, items, client)
+    await sync(links, items, client)
+
+    const reread = await items.findById('item-1')
+    assert.isTrue(reread?.checked)
+    const call = client.calls.find((c) => c.method === 'updateItem')
+    assert.include(call?.args[3] as object, { status: 'completed' })
+  })
+
+  test('an unchanged item is not rewritten as if someone had edited it', async ({ assert }) => {
+    const items = new FakeShoppingItemRepository()
+    const item = localItem({ haUid: 'ha-1' })
+    await items.save(item)
+    await sync(
+      await linkedRepo('two_way'),
+      items,
+      new RecordingHomeAssistantClient([
+        { uid: 'ha-1', summary: 'Lait', description: '1 pièce', status: 'needs_action' },
+      ]),
+    )
+    const reread = await items.findById('item-1')
+    assert.deepEqual(reread?.updatedAt, item.createdAt)
+  })
 })

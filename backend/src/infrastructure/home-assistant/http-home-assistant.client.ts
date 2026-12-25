@@ -77,7 +77,10 @@ export class HttpHomeAssistantClient implements HomeAssistantClient {
           }
         >
       }
-      const raw = body.service_response?.[entityId]?.items ?? []
+      const raw = body.service_response?.[entityId]?.items
+      // A list that is renamed, removed or not loaded yet is not an empty list:
+      // reading it as one would delete the foyer's items.
+      if (!Array.isArray(raw)) return Result.err('unexpected_response')
       const items: TodoItem[] = raw.map((item) => ({
         uid: item.uid,
         summary: item.summary,
