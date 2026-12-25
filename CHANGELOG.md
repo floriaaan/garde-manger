@@ -14,6 +14,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Scan photos are read in memory by the scan routes, once the session is checked, instead of going through temporary files.
 - Docker Compose passes the AI task queue settings and `AI_QUOTA_EXEMPT_HOUSEHOLD_IDS` to the backend.
 - Docker Compose: Postgres is only published on the machine itself (`POSTGRES_BIND` to change it), and Expo Go (`exp://`) must now be added to `CORS_ORIGIN` to be allowed.
+- Removing a household member changes the invite code, so the old one no longer lets them back in.
 
 ### Fixed
 - The exported web app starts again instead of showing a blank page, and the web image build now fails if that regresses.

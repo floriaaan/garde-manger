@@ -59,7 +59,10 @@ export default class IdentityProvider {
     this.app.container.bind('identity.removeHouseholdMember', async (resolver) => {
       const { RemoveHouseholdMember } =
         await import('#application/identity/remove-household-member.use-case')
-      return new RemoveHouseholdMember(await resolver.make('identity.households'))
+      return new RemoveHouseholdMember(
+        await resolver.make('identity.households'),
+        await resolver.make('shared.idGenerator'),
+      )
     })
 
     this.app.container.bind('identity.leaveHousehold', async (resolver) => {
