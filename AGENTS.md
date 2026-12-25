@@ -1,33 +1,15 @@
 # AGENTS.md
 
-## Command execution policy
+## Commands
 
-Be cost-conscious when executing commands.
+Write the change and its tests, review the diff, then stop: tests, builds, lint,
+typechecks, benchmarks, installs, image builds and migrations run only when the
+user asks, or when a reported problem cannot be diagnosed without them. Then run
+the smallest command that answers the question, once; an earlier result still
+valid is not measured again. CONTRIBUTING.md's "run the checks" is for the person
+opening the pull request: say which checks you did not run.
 
-* **Do not automatically run tests, builds, lint, typechecks, E2E tests, benchmarks, coverage, or other expensive commands.**
-* **Only execute costly commands when the user explicitly requests them or when they are genuinely necessary to diagnose a specific reported issue.**
-* When execution is necessary, prefer the **smallest and most targeted command** possible.
-* **Writing and modifying tests is allowed and encouraged** when appropriate. This policy only restricts their execution.
-* Prefer lightweight validation such as inspecting code, reviewing diffs, searching files, and checking configuration.
-* Do not run expensive commands merely to "verify" work or out of habit.
-* Do not repeat an expensive command when its previous result is still valid.
-* Do not install dependencies, rebuild Docker images, restart services, run migrations, or perform other costly operations unless necessary or explicitly requested.
-* Never perform destructive operations just for validation.
-
-### Default
-
-**Write the code and tests. Inspect the changes. Stop.**
-
-**Do not execute expensive commands unless explicitly asked or genuinely required to diagnose an issue.**
-
-### Validation
-
-Do not run expensive validation commands automatically.
-
-Tests, builds, lint, typechecks, E2E, benchmarks, coverage and similar commands:
-- may be written/modified but must not be executed unless explicitly requested or genuinely required for diagnosis;
-- must not be repeatedly rerun in a fix → test → fix loop;
-- when execution is necessary, run the smallest targeted command possible.
+Never do anything destructive just to validate.
 
 ## Architecture conventions
 
@@ -44,8 +26,7 @@ dependency injection, naming and the documented pragmatic exceptions.
   existing context/query helpers instead of importing concrete implementations.
 - Preserve behavior during architecture cleanup; fix concrete violations without
   adding speculative abstractions or reorganizing unrelated features.
-- Update the architecture guide when a convention changes. The command execution
-  policy above still applies: do not automatically run boundary checks or tests.
+- Update the architecture guide when a convention changes.
 
 ## Mandatory contextual logging
 
