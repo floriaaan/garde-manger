@@ -40,18 +40,43 @@ compose run --rm --no-deps -T --entrypoint sh backend -c \
   "mkdir /app/data/restoring-$stamp && tar -C /app/data/restoring-$stamp -xzf -" < "$backup/storage.tar.gz" \
   || abandon "the photos do not extract"
 
-echo "Switching..."
-compose stop backend
-sql <<SQL
-select count(pg_terminate_backend(pid)) > 0 from pg_stat_activity where datname = '$database' \g /dev/null
+# swap_databases <new> <name for the current one>: both change together, or neither.
+swap_databases() {
+  sql <<SQL
+select count(pg_terminate_backend(pid)) > 0 from pg_stat_activity where datname in ('$database', '$1') \g /dev/null
 begin;
-alter database "$database" rename to "${database}_before_$stamp";
-alter database "${database}_restoring_$stamp" rename to "$database";
+alter database "$database" rename to "$2";
+alter database "$1" rename to "$database";
 commit;
 SQL
-compose run --rm --no-deps -T --entrypoint sh backend -c \
-  "cd /app/data && { [ ! -d storage ] || mv storage storage-before-$stamp; } && mv restoring-$stamp/storage storage && rmdir restoring-$stamp"
-compose up -d backend
+}
+in_data() { compose run --rm --no-deps -T --entrypoint sh backend -c "cd /app/data && $1"; }
+
+# From here the app is stopped: whatever happens, it must run again on data that go together.
+undo() {
+  trap - EXIT INT TERM
+  echo "The switch failed, going back to the previous data..." >&2
+  back=1
+  in_data "if [ -d storage-before-$stamp ]; then mkdir -p restoring-$stamp && { [ ! -d storage ] || mv storage restoring-$stamp/storage; } && mv storage-before-$stamp storage; fi" || back=
+  if [ -n "$database_switched" ]; then
+    swap_databases "${database}_before_$stamp" "${database}_restoring_$stamp" || back=
+  fi
+  [ -n "$back" ] || fail "and the previous data could not be put back. The app is stopped. The database is ${database} or ${database}_before_$stamp, the photos are in storage or storage-before-$stamp (volume \"storage\")"
+  compose up -d backend || fail "the previous data is back, but the app did not start"
+  fail "the app runs again on its previous data. The copy being restored is left in ${database}_restoring_$stamp and /app/data/restoring-$stamp"
+}
+
+echo "Switching..."
+database_switched=
+trap undo EXIT INT TERM
+compose stop backend
+# Another client may reconnect between the two steps: worth a second try.
+swap_databases "${database}_restoring_$stamp" "${database}_before_$stamp" ||
+  { sleep 2; swap_databases "${database}_restoring_$stamp" "${database}_before_$stamp"; }
+database_switched=1
+in_data "{ [ ! -d storage ] || mv storage storage-before-$stamp; } && mv restoring-$stamp/storage storage && { rmdir restoring-$stamp || true; }"
+trap - EXIT INT TERM
+compose up -d backend || echo "The data is restored, but the app did not start: see docker compose logs backend" >&2
 
 cat <<DONE
 Restored. The previous data is kept until you remove it:

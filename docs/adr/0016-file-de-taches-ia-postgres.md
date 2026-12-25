@@ -15,8 +15,10 @@ tout le lot pour une seule photo illisible.
 - **Une tâche en cours par foyer** au maximum. Bail renouvelé après chaque photo, long
   d'un appel IA plus une minute : un worker mort libère la tâche, qui repasse en file,
   ou échoue si ses tentatives sont épuisées.
-- **Reprises** : 3 tentatives, délai 10 s × 2^(n-1). `provider_not_configured` et
-  `ai_quota_exceeded` sont fatales, réessayer ne les corrige pas.
+- **Reprises** : 3 tentatives, délai 10 s × 2^(n-1). Les causes que réessayer ne corrige
+  pas sont fatales (liste dans `retry-policy.ts` : quota épuisé, fournisseur absent ou
+  qui refuse la demande, format non géré, aucune recette). Dans un scan à plusieurs
+  photos, seules les deux premières arrêtent les photos suivantes.
 - **`JobRunner` dans le process web** (tick 1 s, `JOB_MAX_CONCURRENCY`), démarré par
   `job_provider` uniquement en environnement web, arrêté avec 30 s de grâce.
   `JOB_WORKER_ENABLED=false` le coupe (tests, worker dédié plus tard).

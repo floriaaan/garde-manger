@@ -254,7 +254,7 @@ Revenir en arrière, c’est remettre la version précédente, puis `scripts/res
 
 ### Sauvegarder
 
-[`scripts/backup.sh`](scripts/backup.sh) enregistre la base et les photos, vérifie la copie et garde les 14 dernières. Copie les deux scripts à côté de ton `compose.yml`, puis lance la sauvegarde chaque nuit avec cron :
+[`scripts/backup.sh`](scripts/backup.sh) enregistre la base et les photos, vérifie la copie et garde les 14 dernières. Copie le dossier `scripts` à côté de ton `compose.yml`, puis lance la sauvegarde chaque nuit avec cron :
 
 ```cron
 0 3 * * * cd /chemin/vers/garde-manger && scripts/backup.sh /mnt/sauvegardes

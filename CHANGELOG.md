@@ -28,7 +28,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Receipt scans: a retry after a storage error reads the photo again instead of producing an empty receipt.
 - AI task queue: an update lets a running task finish, an interrupted one starts again within three minutes instead of ten, and one that keeps crashing the server is given up.
 - Importing a scan writes the receipt, its products and the spent draft together or not at all: two taps, or two members at once, no longer fill the fridge twice.
-- Photos are deleted with the failed or dismissed scan they belong to, and with a deleted household. A photo shown by a receipt is never removed.
+- Photos are deleted with the failed or dismissed scan they belong to, and with a deleted household. A photo shown by a receipt is kept, even when the draft is discarded while someone imports it.
+- Fridge scans: a photo the AI refuses no longer stops the next ones, and an interrupted retry keeps the photos it had read.
 - Fridge scans: five photos of 10 MB each now go through (the server stopped at 20 MB in all), and a refused photo says whether it is too large or in the wrong format.
 - Deleting a household cancels its card subscription, whoever pays it. A cancellation the payment service refuses is now reported as an error.
 - Home Assistant two-way sync: an item ticked or renamed in Home Assistant now shows up in the app, an edit made during a sync is kept, and a list Home Assistant cannot find no longer empties the shopping list.

@@ -33,16 +33,22 @@ compose run --rm --no-deps -T --entrypoint tar backend -C /app/data -czf - stora
   || fail "the photos could not be read"
 gzip -t "$partial/storage.tar.gz" || fail "the photo archive is unreadable"
 
+waitlist_error=
 if compose ps --services --status running | grep -qx landing; then
   echo "Waitlist..."
+  # The file only exists once someone has signed up: no output means nobody has.
   compose exec -T landing node -e '
     const { DatabaseSync } = require("node:sqlite")
-    const { readFileSync, rmSync } = require("node:fs")
+    const { existsSync, readFileSync, rmSync } = require("node:fs")
+    const file = process.env.WAITLIST_DB_PATH ?? "./data/waitlist.sqlite3"
+    if (!existsSync(file)) process.exit(0)
     const copy = "/tmp/waitlist-backup.sqlite3"
     rmSync(copy, { force: true })
-    new DatabaseSync(process.env.WAITLIST_DB_PATH, { readOnly: true }).exec(`VACUUM INTO \u0027${copy}\u0027`)
+    new DatabaseSync(file, { readOnly: true }).exec(`VACUUM INTO \u0027${copy}\u0027`)
     process.stdout.write(readFileSync(copy), () => rmSync(copy))
-  ' > "$partial/waitlist.sqlite3" || fail "the waitlist could not be read"
+  ' > "$partial/waitlist.sqlite3" || waitlist_error=1
+  # A waitlist that cannot be read must not cost the database and the photos.
+  if [ -n "$waitlist_error" ] || [ ! -s "$partial/waitlist.sqlite3" ]; then rm -f "$partial/waitlist.sqlite3"; fi
 fi
 
 mv "$partial" "$folder/$name"
@@ -55,3 +61,5 @@ if [ "$keep" -gt 0 ]; then
       echo "Removed the older $old"
     done
 fi
+
+[ -z "$waitlist_error" ] || fail "the waitlist could not be read; the database and the photos are saved"

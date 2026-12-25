@@ -242,7 +242,7 @@ Rolling back means setting the previous version again, then `scripts/restore.sh 
 
 ### Backing up
 
-[`scripts/backup.sh`](scripts/backup.sh) saves the database and the photos, checks the copy and keeps the last 14. Copy both scripts next to your `compose.yml`, then run the backup every night with cron:
+[`scripts/backup.sh`](scripts/backup.sh) saves the database and the photos, checks the copy and keeps the last 14. Copy the `scripts` folder next to your `compose.yml`, then run the backup every night with cron:
 
 ```cron
 0 3 * * * cd /path/to/garde-manger && scripts/backup.sh /mnt/backups
