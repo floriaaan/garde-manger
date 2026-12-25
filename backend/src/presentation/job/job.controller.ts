@@ -242,12 +242,17 @@ export default class JobController {
           )
           const scanBody = await ctx.request.validateUsing(enqueueScanValidator)
           language = scanBody.language
-          if (upload.images.length === 0 || upload.images.length !== upload.received) {
+          if (upload.refusal) {
             ctx.logger.warn(
-              { kind, received: upload.received, usable: upload.images.length },
+              {
+                kind,
+                received: upload.received,
+                usable: upload.images.length,
+                'error.code': upload.refusal,
+              },
               'job enqueue: no usable file in upload',
             )
-            const { status, body } = serializeError('extraction_failed')
+            const { status, body } = serializeError(upload.refusal)
             ctx.response.status(status).json(body)
             return { failed: true }
           }

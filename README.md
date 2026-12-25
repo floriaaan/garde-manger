@@ -217,6 +217,8 @@ garde-manger.example.com {
 
 Add `caddy_data:` to the `volumes:` block, then set `APP_URL` and `NETWORK_URL` to `https://garde-manger.example.com` in `.env` and `EXPO_PUBLIC_API_URL` in the app.
 
+With another proxy (nginx, NPMplus…), allow request bodies of at least 52 MB: a fridge scan can carry five 10 MB photos.
+
 ## Day to day
 
 ```bash

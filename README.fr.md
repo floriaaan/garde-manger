@@ -220,6 +220,8 @@ garde-manger.example.com {
 
 Ajoute `caddy_data:` au bloc `volumes:`, puis mets `APP_URL` et `NETWORK_URL` à `https://garde-manger.example.com` dans le `.env`, et `EXPO_PUBLIC_API_URL` dans l’app.
 
+Avec un autre proxy (nginx, NPMplus…), autorise des requêtes d’au moins 52 Mo : un scan du frigo peut contenir cinq photos de 10 Mo.
+
 Sur iOS, le HTTPS n’est pas optionnel dès que le serveur sort du réseau local : App
 Transport Security (ATS) bloque toute requête HTTP simple, sauf vers une adresse du
 réseau local (`NSAllowsLocalNetworking` dans `mobile/app.json`). Un serveur auto-hébergé

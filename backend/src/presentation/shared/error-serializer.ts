@@ -33,6 +33,8 @@ const STRING_ERROR_STATUS: Record<string, number> = {
   job_not_found: 404,
   job_not_retryable: 409,
   draft_not_found: 404,
+  photo_too_large: 413,
+  photo_unsupported: 422,
   extraction_failed: 422,
   unsupported_format: 422,
   shopping_item_not_found: 404,
@@ -85,6 +87,8 @@ const STRING_ERROR_MESSAGES: Record<string, string> = {
   job_not_found: 'Tâche introuvable.',
   job_not_retryable: 'Cette tâche ne peut pas être relancée.',
   draft_not_found: 'Brouillon introuvable ou expiré.',
+  photo_too_large: 'Photo trop lourde : 10 Mo maximum par photo.',
+  photo_unsupported: 'Ce fichier ne peut pas être lu. Essayez une photo JPEG, PNG ou WebP.',
   extraction_failed: "L'extraction du ticket a échoué — réessayez avec une photo plus nette.",
   unsupported_format:
     'Ce fournisseur IA ne lit pas les fichiers PDF — essayez une photo, ou un autre fournisseur.',
