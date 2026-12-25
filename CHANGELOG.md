@@ -34,6 +34,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ### Security
 - Server errors, AI and payment logs no longer carry technical details or the content of a scan.
+- Third-party packages updated to versions without known serious vulnerabilities.
 
 ## [1.1.0]
 
