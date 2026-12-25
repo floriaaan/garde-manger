@@ -241,12 +241,24 @@ Les données vivent dans deux volumes Docker : `pgdata` (la base) et `storage` (
 Les migrations s’exécutent automatiquement et ne se défont pas : sauvegarde d’abord, puis passe à une version taguée listée dans le [changelog](CHANGELOG.md) (page [Releases](https://github.com/floriaaan/garde-manger/releases)) :
 
 ```bash
-docker compose exec -T db pg_dump -U garde_manger garde_manger > garde-manger-$(date +%F).sql
+scripts/backup.sh
 # mets GARDE_MANGER_VERSION=X.Y.Z dans .env, puis :
 docker compose pull && docker compose up -d
 ```
 
-Revenir en arrière, c’est restaurer ce dump sur la version précédente : garde le fichier tant que tout n’est pas validé. Sauvegarde aussi le volume `storage` si tu tiens aux photos.
+Revenir en arrière, c’est remettre la version précédente, puis `scripts/restore.sh backups/<dossier>` : garde la sauvegarde tant que tout n’est pas validé.
+
+### Sauvegarder
+
+[`scripts/backup.sh`](scripts/backup.sh) enregistre la base et les photos, vérifie la copie et garde les 14 dernières. Copie les deux scripts à côté de ton `compose.yml`, puis lance la sauvegarde chaque nuit avec cron :
+
+```cron
+0 3 * * * cd /chemin/vers/garde-manger && scripts/backup.sh /mnt/sauvegardes
+```
+
+- Mets le dossier sur un autre disque ou une autre machine : une sauvegarde à côté des données disparaît avec elles.
+- Garde une copie de `.env` en lieu sûr. Il n’est pas dans la sauvegarde, et sans son `ENCRYPTION_KEY` les jetons Home Assistant enregistrés sont perdus.
+- Essaie [`scripts/restore.sh`](scripts/restore.sh) une fois avant d’en avoir besoin. Il renomme les données en place au lieu de les supprimer, et dit comment.
 
 ## Développer
 

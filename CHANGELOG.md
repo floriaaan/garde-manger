@@ -4,6 +4,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+- `scripts/backup.sh` and `scripts/restore.sh`: a checked copy of the database and photos, and a restore that keeps the previous data aside.
+
 ### Changed
 - Gemini calls use `gemini-3.5-flash-lite`, ahead of the retirement of `gemini-2.5-flash`, and the model is declared in one place.
 - Hosted instances reach public Home Assistant addresses only; list the private hosts to keep in `HOME_ASSISTANT_ALLOWED_HOSTS`. Self-hosted instances are unchanged.

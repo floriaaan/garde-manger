@@ -229,12 +229,24 @@ Data lives in two Docker volumes: `pgdata` (the database) and `storage` (receipt
 Migrations run automatically and can't be undone, so back up first, then move to a tagged version listed in the [changelog](CHANGELOG.md) (the [Releases](https://github.com/floriaaan/garde-manger/releases) page):
 
 ```bash
-docker compose exec -T db pg_dump -U garde_manger garde_manger > garde-manger-$(date +%F).sql
+scripts/backup.sh
 # set GARDE_MANGER_VERSION=X.Y.Z in .env, then:
 docker compose pull && docker compose up -d
 ```
 
-Rolling back means restoring that dump on the previous version: keep the file until you're sure everything works. Also back up the `storage` volume if you care about photos.
+Rolling back means setting the previous version again, then `scripts/restore.sh backups/<folder>`: keep the backup until you're sure everything works.
+
+### Backing up
+
+[`scripts/backup.sh`](scripts/backup.sh) saves the database and the photos, checks the copy and keeps the last 14. Copy both scripts next to your `compose.yml`, then run the backup every night with cron:
+
+```cron
+0 3 * * * cd /path/to/garde-manger && scripts/backup.sh /mnt/backups
+```
+
+- Keep the folder on another disk or machine: a backup next to the data disappears with it.
+- Keep a copy of `.env` somewhere safe. It is not in the backup, and without its `ENCRYPTION_KEY` the saved Home Assistant tokens are lost.
+- Try [`scripts/restore.sh`](scripts/restore.sh) once before you need it. It renames the current data instead of deleting it, and says how.
 
 ## Developing
 
