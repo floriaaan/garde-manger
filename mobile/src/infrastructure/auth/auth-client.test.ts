@@ -8,7 +8,7 @@ jest.mock('../../application/shared/server-config.js', () => ({
 }))
 export {}
 
-test.each(['ios', 'android', 'web'])('auth supplies an explicit origin only on native: %s', (os) => {
+test.each(['ios', 'android', 'web'])('auth names its platform, and supplies an explicit origin only on native: %s', (os) => {
   jest.isolateModules(() => {
     const { Platform } = require('react-native')
     const originalOS = Platform.OS
@@ -18,7 +18,9 @@ test.each(['ios', 'android', 'web'])('auth supplies an explicit origin only on n
     try {
       require('./auth-client.js')
       const options = create.mock.calls[0][0]
-      expect(options.fetchOptions).toEqual(os === 'web' ? undefined : { headers: { origin: 'gardemanger://' } })
+      expect(options.fetchOptions).toEqual({
+        headers: { 'x-client-platform': os, ...(os === 'web' ? {} : { origin: 'gardemanger://' }) },
+      })
     } finally {
       Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOS })
     }

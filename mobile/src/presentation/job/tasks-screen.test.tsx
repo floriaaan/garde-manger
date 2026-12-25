@@ -32,7 +32,7 @@ test('a finished scan leads to its review', async () => {
   ])
 
   await waitFor(() => expect(screen.getByTestId('task-job-1-action')).toBeTruthy())
-  fireEvent.press(screen.getByTestId('task-job-1-action'))
+  await fireEvent.press(screen.getByTestId('task-job-1-action'))
 
   expect(router.push).toHaveBeenCalledWith({ pathname: '/fridge-scan/review', params: { draftId: 'd-9' } })
 })
@@ -44,7 +44,7 @@ test('a scan that missed photos offers a targeted retry', async () => {
   const retry = jest.spyOn(connector, 'retryJob')
 
   await waitFor(() => expect(screen.getByTestId('task-job-1-retry-failed')).toBeTruthy())
-  fireEvent.press(screen.getByTestId('task-job-1-retry-failed'))
+  await fireEvent.press(screen.getByTestId('task-job-1-retry-failed'))
 
   await waitFor(() => expect(retry).toHaveBeenCalledWith('job-1'))
 })
@@ -56,6 +56,6 @@ test('a hidden job can be restored from the swipe actions', async () => {
   const restore = jest.spyOn(connector, 'restoreJob')
 
   await waitFor(() => expect(screen.getByTestId('task-job-1-restore')).toBeTruthy())
-  fireEvent.press(screen.getByTestId('task-job-1-restore'))
+  await fireEvent.press(screen.getByTestId('task-job-1-restore'))
   await waitFor(() => expect(restore).toHaveBeenCalledWith('job-1'))
 })

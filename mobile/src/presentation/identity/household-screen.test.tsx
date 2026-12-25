@@ -31,7 +31,7 @@ jest.mock('react-native', () => {
 async function renderHousehold(connector = new FakeFridgeConnector()) {
   await connector.signInSocial()
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  await render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ConnectorProvider connector={connector}>
@@ -121,7 +121,7 @@ test.each([
   if (method === 'transferHouseholdOwnership') {
     await fireEvent.press(screen.getByTestId('household-transfer-target-fake-user-2'))
   }
-  fireEvent.press(screen.getByTestId(confirm))
+  await fireEvent.press(screen.getByTestId(confirm))
   await waitFor(() => expect(screen.getByTestId('household-action-status')).toHaveTextContent(status))
   expect(screen.getByTestId(confirm)).toBeDisabled()
   expect(screen.getByTestId(`${confirm}-spinner`)).toBeTruthy()

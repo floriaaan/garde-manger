@@ -8,6 +8,9 @@ import NotFoundRoute from '../../app/+not-found.js'
 import { redirectSystemPath } from '../../app/+native-intent.js'
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, bottom: 34, left: 0, right: 0 } }
+// Expo Router copies this module the first time it uses it: a stub set later is never seen.
+let launchUrl: string | null = null
+Object.assign(jest.requireMock<typeof Linking>('expo-linking'), { getLinkingURL: () => launchUrl })
 const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window')
 
 // React Native aliases window to globalThis; the Node test environment
@@ -18,15 +21,13 @@ afterAll(() => {
   else Reflect.deleteProperty(globalThis, 'window')
 })
 
-afterEach(() => jest.restoreAllMocks())
-
 test.each(['/page-inexistante', '/fridge/absent/route-inexistante', 'gardemanger://page-inexistante'])(
   'an unknown route or deep link %s offers a working escape',
   async (initialUrl) => {
     const nativeLink = initialUrl.startsWith('gardemanger://')
     // A native URL must enter through Linking: initialUrl simulates a web
     // location, whose pathname excludes the custom scheme's route host.
-    if (nativeLink) jest.spyOn(jest.requireMock<typeof Linking>('expo-linking'), 'getLinkingURL').mockReturnValue(initialUrl)
+    launchUrl = nativeLink ? initialUrl : null
     await renderRouter(
       {
         _layout: () => <SafeAreaProvider initialMetrics={metrics}><Stack screenOptions={{ headerShown: false }} /></SafeAreaProvider>,

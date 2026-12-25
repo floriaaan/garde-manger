@@ -15,9 +15,9 @@ jest.mock('../../application/shared/platform-capabilities.js', () => ({
 // expected counts hold on any date after that, no clock stubbing needed.
 const noop = () => {}
 
-function renderDashboard(overrides: Partial<React.ComponentProps<typeof HouseholdDashboard>> = {}, connector = new FakeFridgeConnector()) {
+async function renderDashboard(overrides: Partial<React.ComponentProps<typeof HouseholdDashboard>> = {}, connector = new FakeFridgeConnector()) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  await render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ConnectorProvider connector={connector}>
@@ -46,7 +46,7 @@ test.each(['subscriber', 'free', 'self-hosted'] as const)('the header mascot fol
   const connector = new FakeFridgeConnector()
   const settings = await connector.getAiSettings()
   jest.spyOn(connector, 'getAiSettings').mockResolvedValue({ ...settings!, access: { ...settings!.access, plan } })
-  renderDashboard({}, connector)
+  await renderDashboard({}, connector)
 
   await waitFor(() => expect(screen.getByText('Appartement des loulous')).toBeTruthy())
   if (plan === 'subscriber') {
@@ -60,20 +60,20 @@ test.each(['subscriber', 'free', 'self-hosted'] as const)('the header mascot fol
 })
 
 test('names the real household, not a hardcoded one', async () => {
-  renderDashboard()
+  await renderDashboard()
 
   await waitFor(() => expect(screen.getByText('Appartement des loulous')).toBeTruthy())
 })
 
 test('the hero counts the products actually at risk in the fridge', async () => {
-  renderDashboard()
+  await renderDashboard()
 
   await waitFor(() => expect(screen.getByText('5 produits à cuisiner en premier')).toBeTruthy())
   expect(screen.getByText('1 dépassé')).toBeTruthy()
 })
 
 test('"À racheter" counts the unchecked shopping items, and counts them once', async () => {
-  renderDashboard()
+  await renderDashboard()
 
   // Four of the five fake items are unchecked. The count lives on the stat
   // card; the Courses NavCard used to repeat it 200pt below with the same
@@ -83,7 +83,7 @@ test('"À racheter" counts the unchecked shopping items, and counts them once', 
 })
 
 test('the hero is the sum of the two cards beneath it', async () => {
-  renderDashboard()
+  await renderDashboard()
 
   // The fake fridge holds one product whose date has passed (the ham), four due
   // inside the week and one staple with no date — so "cette semaine" is 4,
@@ -96,11 +96,11 @@ test('the hero is the sum of the two cards beneath it', async () => {
 
 test('a product in the preview opens that product', async () => {
   const onOpenProduct = jest.fn()
-  renderDashboard({ onOpenProduct })
+  await renderDashboard({ onOpenProduct })
 
   await waitFor(() => expect(screen.getByTestId('dashboard-product-fake-product-1')).toBeTruthy())
 
-  fireEvent.press(screen.getByTestId('dashboard-product-fake-product-1'))
+  await fireEvent.press(screen.getByTestId('dashboard-product-fake-product-1'))
 
   expect(onOpenProduct).toHaveBeenCalledWith('fake-product-1')
 })
@@ -110,7 +110,7 @@ test('an empty fridge offers the two ways to fill it instead of a dead sentence'
   const connector = new FakeFridgeConnector()
   jest.spyOn(connector, 'getProducts').mockResolvedValue([])
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  await render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ConnectorProvider connector={connector}>
@@ -134,62 +134,61 @@ test('an empty fridge offers the two ways to fill it instead of a dead sentence'
 
   await waitFor(() => expect(screen.getByText('Ton garde-manger est encore vide')).toBeTruthy())
 
-  fireEvent.press(screen.getByTestId('dashboard-empty-add'))
+  await fireEvent.press(screen.getByTestId('dashboard-empty-add'))
 
   expect(onAddProduct).toHaveBeenCalled()
 })
 
 test('the "7 prochains jours" card opens the garde-manger on that week, not on everything', async () => {
   const onOpenFridge = jest.fn()
-  renderDashboard({ onOpenFridge })
+  await renderDashboard({ onOpenFridge })
 
   await waitFor(() => expect(screen.getByTestId('dashboard-stat-week')).toBeTruthy())
 
-  fireEvent.press(screen.getByTestId('dashboard-stat-week'))
+  await fireEvent.press(screen.getByTestId('dashboard-stat-week'))
 
   expect(onOpenFridge).toHaveBeenCalledWith('week')
 })
 
 test('the "Dates dépassées" card opens the garde-manger on what is already lost', async () => {
   const onOpenFridge = jest.fn()
-  renderDashboard({ onOpenFridge })
+  await renderDashboard({ onOpenFridge })
 
   await waitFor(() => expect(screen.getByTestId('dashboard-stat-expired')).toBeTruthy())
 
-  fireEvent.press(screen.getByTestId('dashboard-stat-expired'))
+  await fireEvent.press(screen.getByTestId('dashboard-stat-expired'))
 
   expect(onOpenFridge).toHaveBeenCalledWith('expired')
 })
 
 test('the "À racheter" card opens the shopping list', async () => {
   const onOpenCourses = jest.fn()
-  renderDashboard({ onOpenCourses })
+  await renderDashboard({ onOpenCourses })
 
   await waitFor(() => expect(screen.getByTestId('dashboard-stat-to-buy')).toBeTruthy())
 
-  fireEvent.press(screen.getByTestId('dashboard-stat-to-buy'))
+  await fireEvent.press(screen.getByTestId('dashboard-stat-to-buy'))
 
   expect(onOpenCourses).toHaveBeenCalled()
 })
 
 test('receipts are reachable from the dashboard, and the row says what is behind it', async () => {
   const onOpenReceipts = jest.fn()
-  renderDashboard({ onOpenReceipts })
+  await renderDashboard({ onOpenReceipts })
 
-  await waitFor(() => expect(screen.getByText('Tickets de caisse')).toBeTruthy())
-  expect(screen.getByText('1 ticket · dernier : Carrefour')).toBeTruthy()
+  expect(screen.getByText('Tickets de caisse')).toBeTruthy()
+  // The title is there at once; what is behind it follows its own read.
+  await waitFor(() => expect(screen.getByText('1 ticket · dernier : Carrefour')).toBeTruthy())
 
-  fireEvent.press(screen.getByTestId('dashboard-receipts'))
+  await fireEvent.press(screen.getByTestId('dashboard-receipts'))
 
   expect(onOpenReceipts).toHaveBeenCalled()
 })
 
 test('the receipts row announces what is behind it, not just its title', async () => {
-  renderDashboard()
+  await renderDashboard()
 
-  await waitFor(() => expect(screen.getByText('Tickets de caisse')).toBeTruthy())
-
-  expect(screen.getByLabelText('Tickets de caisse. 1 ticket · dernier : Carrefour')).toBeTruthy()
+  await waitFor(() => expect(screen.getByLabelText('Tickets de caisse. 1 ticket · dernier : Carrefour')).toBeTruthy())
 })
 
 test('a stat card that shows a dash does not announce a number', async () => {
@@ -197,7 +196,7 @@ test('a stat card that shows a dash does not announce a number', async () => {
   let release: (value: never[]) => void = () => {}
   jest.spyOn(connector, 'getProducts').mockReturnValue(new Promise((resolve) => { release = resolve }))
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  await render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ConnectorProvider connector={connector}>
@@ -228,7 +227,7 @@ test('a stat card that shows a dash does not announce a number', async () => {
 
 test('the foyer is on the foyer\'s home screen — its members, and the way in', async () => {
   const onOpenHousehold = jest.fn()
-  renderDashboard({ onOpenHousehold })
+  await renderDashboard({ onOpenHousehold })
 
   await waitFor(() => expect(screen.getByText('Appartement des loulous')).toBeTruthy())
 
@@ -237,7 +236,7 @@ test('the foyer is on the foyer\'s home screen — its members, and the way in',
   expect(screen.getByLabelText('Avatar de Thomas C.')).toBeTruthy()
   expect(screen.getByLabelText('Avatar de Camille')).toBeTruthy()
 
-  fireEvent.press(screen.getByTestId('dashboard-household'))
+  await fireEvent.press(screen.getByTestId('dashboard-household'))
 
   expect(onOpenHousehold).toHaveBeenCalled()
 })
@@ -246,7 +245,7 @@ test('undated products do not produce a claim of freshness', async () => {
   const connector = new FakeFridgeConnector()
   const products = await connector.getProducts()
   jest.spyOn(connector, 'getProducts').mockResolvedValue(products.map((product) => ({ ...product, expiresAt: null })))
-  renderDashboard({}, connector)
+  await renderDashboard({}, connector)
 
   await waitFor(() => expect(screen.getByText('Aucune date proche ou dépassée')).toBeTruthy())
   expect(screen.queryByText('Tout est frais aujourd’hui')).toBeNull()

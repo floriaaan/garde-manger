@@ -1,5 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { useConnectivity } from '../../application/shared/use-connectivity.js'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { MutationQueue, type QueuedMutation, type SyncScope } from '../../application/sync/mutation-queue.js'
@@ -19,9 +18,21 @@ jest.mock('expo-router', () => ({
   router: { back: jest.fn(), replace: jest.fn(), canGoBack: () => true }, useFocusEffect: jest.fn(),
 }))
 jest.mock('../../application/shared/server-config.js', () => ({ getServerUrl: () => 'https://server.example', onServerUrlChange: () => () => {} }))
-jest.mock('../../application/shared/use-connectivity.js', () => ({ useConnectivity: jest.fn(() => true) }))
+// Like the real one, it re-renders the screen when the connection changes.
+let mockOnline: boolean | undefined = true
+const mockConnectivityListeners = new Set<() => void>()
+jest.mock('../../application/shared/use-connectivity.js', () => ({
+  useConnectivity: () => jest.requireActual('react').useSyncExternalStore(
+    (changed: () => void) => { mockConnectivityListeners.add(changed); return () => mockConnectivityListeners.delete(changed) },
+    () => mockOnline,
+  ),
+}))
+async function setOnline(online: boolean | undefined) {
+  await act(async () => { mockOnline = online; mockConnectivityListeners.forEach((changed) => changed()) })
+}
+beforeEach(() => { mockOnline = true })
 
-function setup(demo = false, unavailable = false, mountNow = true) {
+async function setup(demo = false, unavailable = false, mountNow = true) {
   let disk: QueuedMutation[] = []
   let scope: SyncScope = { server: 'https://server.example', userId: fakeSession.user.id, householdId: fakeHousehold.id }
   const storage = demo ? createFakeMutationQueueStorage(scope.server) : { read: async () => disk, write: async (entries: QueuedMutation[]) => { disk = entries } }
@@ -40,7 +51,7 @@ function setup(demo = false, unavailable = false, mountNow = true) {
     <MutationQueueProvider queue={queue}><PendingActionsScreen /></MutationQueueProvider>
     </ConnectorProvider>
   </QueryClientProvider></ThemeProvider>)
-  if (mountNow) mount()
+  if (mountNow) await mount()
   return { queue, send, client, getSession, getHousehold, mount, changeHousehold: () => {
     scope = { ...scope, householdId: 'other' }
     client.setQueryData(['household'], { ...fakeHousehold, id: 'other' })
@@ -48,7 +59,7 @@ function setup(demo = false, unavailable = false, mountNow = true) {
 }
 
 test('shows saved values then a completion state as the local queue drains', async () => {
-  const s = setup()
+  const s = await setup()
   await waitFor(() => expect(screen.getByText('Aucune action en attente')).toBeTruthy())
   await act(async () => { await s.queue.enqueue('shopping-items', fakeShoppingItems[0], { quantity: { amount: 3, unit: 'L' } }) })
   await waitFor(() => expect(screen.getByLabelText('Quantité : 2 L, puis 3 L.')).toBeTruthy())
@@ -62,7 +73,7 @@ test('shows saved values then a completion state as the local queue drains', asy
 test('opening the modal observes identity cache without missing-queryFn errors or network reads', async () => {
   const errors = jest.spyOn(console, 'error')
   try {
-    const s = setup()
+    const s = await setup()
     await waitFor(() => expect(screen.getByText('Aucune action en attente')).toBeTruthy())
     expect(screen.queryByText('Tout est réglé')).toBeNull()
     expect(s.getSession).not.toHaveBeenCalled()
@@ -74,7 +85,7 @@ test('opening the modal observes identity cache without missing-queryFn errors o
 })
 
 test('changing households hides the previous household queue', async () => {
-  const s = setup()
+  const s = await setup()
   await act(async () => { await s.queue.enqueue('shopping-items', fakeShoppingItems[0], null) })
   await waitFor(() => expect(screen.getByText('Retirer cet article de la liste de courses.')).toBeTruthy())
   await act(() => s.changeHousehold())
@@ -84,13 +95,13 @@ test('changing households hides the previous household queue', async () => {
 })
 
 test('fake mode previews waiting, retrying, deletion and blocked actions', async () => {
-  const s = setup(true)
+  const s = await setup(true)
   await waitFor(() => expect(screen.getByLabelText('Quantité : 1 L, puis 2 L.')).toBeTruthy())
   expect(screen.getByText('12 actions enregistrées')).toBeTruthy()
   expect(screen.getByText('Tes changements sont conservés')).toBeTruthy()
   expect(screen.getAllByText('Avant').length).toBeGreaterThan(1)
   expect(screen.getAllByText('Ta modification').length).toBeGreaterThan(1)
-  expect(screen.getByLabelText('Emplacement : Frigo, puis Congélateur.')).toBeTruthy()
+  expect(within(screen.getByTestId('queued-action-4')).getByLabelText('Emplacement : Frigo, puis Congélateur.')).toBeTruthy()
   expect(screen.getAllByText('Date d’ouverture').length).toBeGreaterThan(0)
   expect(screen.getAllByText('À envoyer').length).toBeGreaterThan(0)
   expect(screen.getAllByText(/Nouvelle tentative prévue/).length).toBeGreaterThan(0)
@@ -101,7 +112,7 @@ test('fake mode previews waiting, retrying, deletion and blocked actions', async
 })
 
 test('retained failures stay separate after pending work drains, without promising automatic delivery', async () => {
-  const s = setup(true)
+  const s = await setup(true)
   await waitFor(() => expect(screen.getByLabelText('Quantité : 1 L, puis 2 L.')).toBeTruthy())
   await act(async () => { await s.queue.flush(true) })
   await waitFor(() => expect(screen.getByText('Tes modifications sont conservées. Certaines actions nécessitent une vérification.')).toBeTruthy())
@@ -115,7 +126,7 @@ test('retained failures stay separate after pending work drains, without promisi
 })
 
 test('status filters retain counts and show every assignment without expanding a row', async () => {
-  setup(true)
+  await setup(true)
   await waitFor(() => expect(screen.getByRole('button', { name: 'Tout 12' })).toBeTruthy())
   await fireEvent.press(screen.getByRole('button', { name: 'À vérifier 3' }))
   expect(screen.getByTestId('queued-filter-failed').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }))
@@ -127,7 +138,7 @@ test('status filters retain counts and show every assignment without expanding a
 })
 
 test('cancelling a change requires confirmation and updates scoped counts live', async () => {
-  const s = setup(true)
+  const s = await setup(true)
   await waitFor(() => expect(screen.getByRole('button', { name: 'Tout 12' })).toBeTruthy())
   await fireEvent.press(screen.getByTestId('queued-cancel-1'))
   expect(await s.queue.pending()).toHaveLength(9)
@@ -142,7 +153,7 @@ test('cancelling a change requires confirmation and updates scoped counts live',
 })
 
 test('retry sends the saved action and remains disabled during an outage', async () => {
-  const s = setup()
+  const s = await setup()
   s.send.mockResolvedValueOnce(Result.err({ type: 'forbidden', message: 'Denied' }))
   await act(async () => {
     await s.queue.enqueue('shopping-items', fakeShoppingItems[0], { checked: true })
@@ -150,12 +161,12 @@ test('retry sends the saved action and remains disabled during an outage', async
   })
   const entry = (await s.queue.failures())[0]
   await waitFor(() => expect(screen.getByTestId(`queued-retry-${entry.id}`)).toBeTruthy())
-  jest.mocked(useConnectivity).mockReturnValue(false)
+  await setOnline(false)
   await act(async () => { await s.queue.flush() })
   expect(screen.getByTestId(`queued-retry-${entry.id}`)).toBeDisabled()
   await fireEvent.press(screen.getByTestId(`queued-retry-${entry.id}`))
   expect(s.send).toHaveBeenCalledTimes(1)
-  jest.mocked(useConnectivity).mockReturnValue(true)
+  await setOnline(true)
   await act(async () => { await s.queue.flush() })
   await fireEvent.press(screen.getByTestId(`queued-retry-${entry.id}`))
   await waitFor(() => expect(screen.getByText('Tout est réglé')).toBeTruthy())
@@ -164,8 +175,8 @@ test('retry sends the saved action and remains disabled during an outage', async
 
 
 test('conflict overwrite is hidden offline or while connectivity is unknown and enabled after reconnection', async () => {
-  jest.mocked(useConnectivity).mockReturnValue(true)
-  const s = setup(true)
+  await setOnline(true)
+  const s = await setup(true)
   const overwrite = jest.spyOn(s.queue, 'overwrite').mockResolvedValue(undefined)
   await waitFor(() => expect(screen.getByTestId('queued-overwrite-4')).toBeTruthy())
   expect(screen.getByTestId('queued-cancel-4')).toBeTruthy()
@@ -177,14 +188,14 @@ test('conflict overwrite is hidden offline or while connectivity is unknown and 
   expect(screen.getByText('Dans le foyer maintenant : Frigo')).toBeTruthy()
   await fireEvent.press(screen.getByTestId('queued-overwrite-confirm'))
   await waitFor(() => expect(overwrite).toHaveBeenCalledWith(4, 'reviewed-version'))
-  jest.mocked(useConnectivity).mockReturnValue(false)
+  await setOnline(false)
   await act(async () => { await s.queue.flush(true) })
   expect(screen.queryByTestId('queued-overwrite-4')).toBeNull()
   expect(screen.getByTestId('queued-cancel-4')).toBeTruthy()
-  jest.mocked(useConnectivity).mockReturnValue(undefined)
+  await setOnline(undefined)
   await act(async () => { await s.queue.flush(true) })
   expect(screen.queryByTestId('queued-overwrite-4')).toBeNull()
-  jest.mocked(useConnectivity).mockReturnValue(true)
+  await setOnline(true)
   await act(async () => { await s.queue.flush(true) })
   await waitFor(() => expect(screen.getByTestId('queued-overwrite-4')).toBeEnabled())
   overwrite.mockRestore()
@@ -192,8 +203,8 @@ test('conflict overwrite is hidden offline or while connectivity is unknown and 
 
 
 test('global progress advances after delivery and only the sending item has a progress bar', async () => {
-  jest.mocked(useConnectivity).mockReturnValue(true)
-  const s = setup()
+  await setOnline(true)
+  const s = await setup()
   let finish!: () => void
   let started!: () => void
   const sending = new Promise<void>((resolve) => { started = resolve })
@@ -223,8 +234,8 @@ test('global progress advances after delivery and only the sending item has a pr
 
 
 test('overwrite shows item progress during fresh-row preparation as well as delivery', async () => {
-  jest.mocked(useConnectivity).mockReturnValue(true)
-  const s = setup(true)
+  await setOnline(true)
+  const s = await setup(true)
   let finish!: () => void
   const preparation = new Promise<void>((resolve) => { finish = resolve })
   const overwrite = jest.spyOn(s.queue, 'overwrite').mockReturnValueOnce(preparation)
@@ -244,7 +255,7 @@ test('overwrite shows item progress during fresh-row preparation as well as deli
 
 
 test('new actions interrupt the completion state instead of dismissing pending work', async () => {
-  const s = setup()
+  const s = await setup()
   await act(async () => { await s.queue.enqueue('shopping-items', fakeShoppingItems[0], { checked: true }) })
   await waitFor(() => expect(screen.getByTestId('queued-action-' + s.queue.status().entries[0].id)).toBeTruthy())
   await act(async () => { await s.queue.flush() })
@@ -256,8 +267,8 @@ test('new actions interrupt the completion state instead of dismissing pending w
 
 
 test('retrying a dependent action shows only its predecessor progress while that predecessor is being sent', async () => {
-  jest.mocked(useConnectivity).mockReturnValue(true)
-  const s = setup()
+  await setOnline(true)
+  const s = await setup()
   s.send.mockResolvedValueOnce(Result.err({ type: 'forbidden', message: 'Denied' }))
   await act(async () => {
     await s.queue.enqueue('shopping-items', fakeShoppingItems[0], { quantity: { amount: 3, unit: 'L' } })
@@ -284,7 +295,7 @@ test('retrying a dependent action shows only its predecessor progress while that
 })
 
 test('delivery status updates do not refetch the local action list when its entries are unchanged', async () => {
-  const s = setup()
+  const s = await setup()
   await act(async () => { await s.queue.enqueue('shopping-items', fakeShoppingItems[0], { checked: true }) })
   await waitFor(() => expect(screen.getByTestId('queued-action-' + s.queue.status().entries[0].id)).toBeTruthy())
   const invalidate = jest.spyOn(s.client, 'invalidateQueries')
@@ -304,8 +315,8 @@ test('delivery status updates do not refetch the local action list when its entr
 })
 
 test('canceling the last saved change reports cancellation instead of synchronization', async () => {
-  jest.mocked(useConnectivity).mockReturnValue(true)
-  const s = setup()
+  await setOnline(true)
+  const s = await setup()
   await act(async () => { await s.queue.enqueue('shopping-items', fakeShoppingItems[0], { checked: true }) })
   const [entry] = await s.queue.pending()
   await waitFor(() => expect(screen.getByTestId(`queued-cancel-${entry.id}`)).toBeEnabled())
@@ -318,15 +329,16 @@ test('canceling the last saved change reports cancellation instead of synchroniz
 })
 
 test('unavailable storage explains reopening the app instead of offering an ineffective local reload', async () => {
-  setup(false, true)
-  await waitFor(() => expect(screen.getByTestId('queued-recovery-guidance')).toHaveTextContent('Réessayez en rouvrant l’application.'))
+  await setup(false, true)
+  await waitFor(() => expect(screen.getByTestId('queued-recovery-guidance')).toHaveTextContent(
+    'La file locale est indisponible. Les données conservées n’ont pas été effacées. Réessayez en rouvrant l’application.'))
   expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull()
   expect(screen.queryByText('Tout est réglé')).toBeNull()
 })
 
 test('an expired session has explicit recovery and rechecks identity before retrying', async () => {
-  jest.mocked(useConnectivity).mockReturnValue(true)
-  const s = setup()
+  await setOnline(true)
+  const s = await setup()
   s.send.mockResolvedValueOnce(Result.err({ type: 'unauthenticated', message: 'Expired' }))
   await act(async () => {
     await s.queue.enqueue('shopping-items', fakeShoppingItems[0], { checked: true })
@@ -342,17 +354,17 @@ test('an expired session has explicit recovery and rechecks identity before retr
 })
 
 test('reopening the resolved queue keeps its outcome readable without another timed completion', async () => {
-  const s = setup(false, false, false)
+  const s = await setup(false, false, false)
   await s.queue.enqueue('shopping-items', fakeShoppingItems[0], { checked: true })
   await s.queue.flush()
-  s.mount()
+  await s.mount()
   await waitFor(() => expect(screen.getByText('1 modification synchronisée')).toBeTruthy())
   expect(screen.queryByTestId('sync-completion')).toBeNull()
   expect(screen.getByText('Aucune action en attente')).toBeTruthy()
 })
 
 test('an open cancellation confirmation becomes unavailable when automatic sending starts', async () => {
-  const s = setup()
+  const s = await setup()
   await act(async () => { await s.queue.enqueue('shopping-items', fakeShoppingItems[0], { checked: true }) })
   const [entry] = await s.queue.pending()
   await waitFor(() => expect(screen.getByTestId(`queued-cancel-${entry.id}`)).toBeEnabled())

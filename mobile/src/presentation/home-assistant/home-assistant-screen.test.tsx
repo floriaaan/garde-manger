@@ -21,17 +21,17 @@ function renderScreen(connector = new FakeFridgeConnector()) {
 }
 
 test('an unconfigured foyer starts on the connection form', async () => {
-  renderScreen()
+  await renderScreen()
   await waitFor(() => expect(screen.getByPlaceholderText(/adresse/i)).toBeTruthy())
   expect(screen.queryByText('Rechercher une liste')).toBeNull()
 })
 
 test('testing the connection reveals the list picker', async () => {
-  renderScreen()
+  await renderScreen()
   await waitFor(() => expect(screen.getByPlaceholderText(/adresse/i)).toBeTruthy())
-  fireEvent.changeText(screen.getByPlaceholderText(/adresse/i), 'http://homeassistant.local:8123')
-  fireEvent.changeText(screen.getByPlaceholderText(/jeton/i), 'a-token')
-  fireEvent.press(screen.getByText('Tester la connexion'))
+  await fireEvent.changeText(screen.getByPlaceholderText(/adresse/i), 'http://homeassistant.local:8123')
+  await fireEvent.changeText(screen.getByPlaceholderText(/jeton/i), 'a-token')
+  await fireEvent.press(screen.getByText('Tester la connexion'))
   await waitFor(() => expect(screen.getByPlaceholderText('Rechercher une liste')).toBeTruthy())
   expect(screen.getByText('Courses')).toBeTruthy() // from the fake's discoverHaTodoEntities()
 })
