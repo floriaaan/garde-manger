@@ -19,3 +19,8 @@ export function nextAttemptAt(errorType: string, attempts: number, now: Date): D
 export function isFatal(errorType: string): boolean {
   return FATAL.includes(errorType)
 }
+
+/** The next photo would get the same answer. A refusal may be about one photo only. */
+export function concernsEveryPhoto(errorType: string): boolean {
+  return errorType === 'provider_not_configured' || errorType === 'ai_quota_exceeded'
+}

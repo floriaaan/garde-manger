@@ -89,6 +89,15 @@ export class LucidScanDraftRepository implements ScanDraftRepository {
     await insertOrReplaceDraft(draft)
   }
 
+  async discard(id: string): Promise<boolean> {
+    const discarded = await db
+      .from('scan_draft')
+      .where('id', id)
+      .where('status', 'pending')
+      .update({ status: 'discarded' })
+    return Number(discarded) > 0
+  }
+
   async listPurgeable(now: Date): Promise<ScanDraft[]> {
     const rows = await db
       .from('scan_draft')

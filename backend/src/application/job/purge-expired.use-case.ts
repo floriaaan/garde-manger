@@ -33,7 +33,11 @@ export class PurgeExpired implements UseCase<void, PurgeExpiredOutput> {
     const drafts = await this.drafts.listPurgeable(now)
     const jobs = await this.jobs.listFinishedBefore(new Date(now.getTime() - JOB_RETENTION_MS))
     let photos = 0
+    let purgedDrafts = 0
     for (const draft of drafts) {
+      // Someone importing it right now keeps its photos; the next purge removes the row.
+      if (draft.status === 'pending' && !(await this.drafts.discard(draft.id))) continue
+      purgedDrafts++
       photos += await deleteUnusedPhotos(draft.imageKeys, this.receipts, this.storage)
       await this.drafts.delete(draft.id)
     }
@@ -41,6 +45,6 @@ export class PurgeExpired implements UseCase<void, PurgeExpiredOutput> {
       photos += await deleteUnusedPhotos(job.input.imageKeys ?? [], this.receipts, this.storage)
       await this.jobs.delete(job.id)
     }
-    return { drafts: drafts.length, jobs: jobs.length, photos }
+    return { drafts: purgedDrafts, jobs: jobs.length, photos }
   }
 }

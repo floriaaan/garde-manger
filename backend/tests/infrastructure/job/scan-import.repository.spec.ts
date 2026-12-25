@@ -2,6 +2,8 @@ import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { LucidScanImportRepository } from '#infrastructure/database/job/scan-import.repository'
 import { LucidJobRepository } from '#infrastructure/database/job/job.repository'
+import { LucidScanDraftRepository } from '#infrastructure/database/job/scan-draft.repository'
+import { DiscardScanDraft } from '#application/job/discard-scan-draft.use-case'
 import { ImportReceipt } from '#application/receipt/import-receipt.use-case'
 import { Job } from '#domain/job/job.aggregate'
 
@@ -113,6 +115,37 @@ test.group('LucidScanImportRepository', (group) => {
 
     const again = await importWith(['r_2', 'p_3', 'p_4'])
     assert.isTrue(again.ok)
+  })
+
+  test('a draft imported while someone discards it keeps the photo of its receipt', async ({
+    assert,
+  }) => {
+    const deleted: string[] = []
+    // The import lands between the moment the draft is read and the moment it is discarded.
+    class ImportedMeanwhile extends LucidScanDraftRepository {
+      override async findById(id: string) {
+        const found = await super.findById(id)
+        await importWith(['r_1', 'p_1', 'p_2'])
+        return found
+      }
+    }
+    const storage = { delete: async (key: string) => void deleted.push(key) } as never
+    const discarded = await new DiscardScanDraft(new ImportedMeanwhile(), storage).execute({
+      householdId: 'h_import',
+      draftId: draft.id,
+    })
+    assert.isFalse(discarded.ok)
+    assert.deepEqual(deleted, [])
+    assert.equal(await count('receipt'), 1)
+  })
+
+  test('a discarded draft can no longer be imported', async ({ assert }) => {
+    const drafts = new LucidScanDraftRepository()
+    assert.isTrue(await drafts.discard(draft.id))
+    assert.isFalse(await drafts.discard(draft.id))
+    const result = await importWith(['r_1', 'p_1', 'p_2'])
+    assert.isFalse(result.ok)
+    assert.equal(await count('receipt'), 0)
   })
 
   test('a scan that ends after the import does not bring the draft back', async ({ assert }) => {

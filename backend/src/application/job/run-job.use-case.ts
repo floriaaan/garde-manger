@@ -13,7 +13,7 @@ import type { ScanDraft } from '#domain/job/scan-draft'
 import type { ReceiptDraft } from '#domain/receipt/receipt-draft'
 import type { FridgeScanDraft, FridgeScanDraftItem } from '#domain/fridge/fridge-scan-draft'
 import { mergeScanItems } from '#domain/fridge/fridge-scan-merge'
-import { isFatal, MAX_ATTEMPTS } from '#domain/job/retry-policy'
+import { concernsEveryPhoto, MAX_ATTEMPTS } from '#domain/job/retry-policy'
 import { AiQuotaExceededError } from '#domain/settings/ai-quota-exceeded.error'
 import { Result } from '#domain/shared/result'
 import type { Result as ResultType } from '#domain/shared/result'
@@ -114,15 +114,31 @@ export class RunJob {
     const fridgeItems: FridgeScanDraftItem[] = []
     let lastError = 'extraction_failed'
     const lastAttempt = job.attempts >= MAX_ATTEMPTS
+    const pending = job.pendingUnits()
 
-    for (const index of job.pendingUnits()) {
+    const previous =
+      existing && existing.kind === 'fridge' ? (existing.payload as FridgeScanDraft).items : []
+    const draftId = existing?.id ?? this.deps.idGenerator.next()
+    const buildDraft = (now: Date): ScanDraft => ({
+      id: draftId,
+      householdId: job.householdId,
+      jobId: job.id,
+      kind: job.kind === 'receipt_scan' ? 'receipt' : 'fridge',
+      payload: receiptDraft ?? { items: mergeScanItems([...previous, ...fridgeItems]) },
+      imageKeys: keys,
+      status: 'pending',
+      expiresAt: new Date(now.getTime() + this.deps.draftTtlHours * 3_600_000),
+      createdAt: existing?.createdAt ?? now,
+    })
+
+    for (const [position, index] of pending.entries()) {
       const outcome =
         job.kind === 'receipt_scan'
           ? await this.scanReceiptUnit(job, keys[index])
           : await this.scanFridgeUnit(job, keys[index], lastAttempt)
 
       if (!outcome.ok) {
-        // Worth another run of the whole scan while some remain; the last one keeps what was read.
+        // Worth another run while some remain; the last one keeps what was read.
         if (outcome.error === 'provider_busy' && !lastAttempt) {
           job.fail(outcome.error, this.deps.clock.now())
           await this.deps.jobs.save(job)
@@ -132,15 +148,19 @@ export class RunJob {
         job.renewLease(this.deps.clock.now())
         lastError = outcome.error
         await this.deps.jobs.save(job)
-        // Guaranteed to repeat on every remaining unit — don't spend them.
-        if (isFatal(outcome.error)) break
-        continue
+        if (!concernsEveryPhoto(outcome.error)) continue
+        // Not worth asking for the others, but the member must see they were not read.
+        for (const skipped of pending.slice(position + 1)) job.recordUnit(skipped, false)
+        break
       }
       job.recordUnit(index, true)
       job.renewLease(this.deps.clock.now())
       if (job.kind === 'receipt_scan') receiptDraft = outcome.value as ReceiptDraft
       else fridgeItems.push(...(outcome.value as FridgeScanDraft).items)
-      await this.deps.jobs.save(job)
+      // A partial retry never reads this photo again: its items are saved with the
+      // counter, or an interruption would lose them.
+      if (existing) await this.deps.jobs.saveWithDraft(job, buildDraft(this.deps.clock.now()))
+      else await this.deps.jobs.save(job)
     }
 
     const gotSomething = receiptDraft !== null || fridgeItems.length > 0 || job.progress.done > 0
@@ -151,21 +171,8 @@ export class RunJob {
     }
 
     const now = this.deps.clock.now()
-    const previous =
-      existing && existing.kind === 'fridge' ? (existing.payload as FridgeScanDraft).items : []
-    const draft: ScanDraft = {
-      id: existing?.id ?? this.deps.idGenerator.next(),
-      householdId: job.householdId,
-      jobId: job.id,
-      kind: job.kind === 'receipt_scan' ? 'receipt' : 'fridge',
-      payload: receiptDraft ?? { items: mergeScanItems([...previous, ...fridgeItems]) },
-      imageKeys: keys,
-      status: 'pending',
-      expiresAt: new Date(now.getTime() + this.deps.draftTtlHours * 3_600_000),
-      createdAt: existing?.createdAt ?? now,
-    }
-    job.succeed({ draftId: draft.id }, now)
-    await this.deps.jobs.saveWithDraft(job, draft)
+    job.succeed({ draftId }, now)
+    await this.deps.jobs.saveWithDraft(job, buildDraft(now))
   }
 
   private async scanReceiptUnit(job: Job, key: string | undefined) {

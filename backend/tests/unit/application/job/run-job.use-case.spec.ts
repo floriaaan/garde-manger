@@ -174,7 +174,8 @@ test.group('RunJob: fridge scan', () => {
   })
 
   test('a refused call fails at once with its own cause', async ({ assert }) => {
-    const { run } = setup([new AiProviderCallError('gemini', 'provider_rejected')])
+    const refusal = () => new AiProviderCallError('gemini', 'provider_rejected')
+    const { run } = setup([refusal(), refusal()])
     const job = Job.reconstruct({ ...propsOf(fridgeJob(['a', 'b'])), attempts: 1 })
     await run.execute(job)
 
