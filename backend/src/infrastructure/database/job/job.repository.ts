@@ -9,6 +9,7 @@ import type {
   JobResult,
 } from '#domain/job/job.aggregate'
 import type { JobRepository } from '#domain/job/interfaces/job-repository.interface'
+import { MAX_ATTEMPTS } from '#domain/job/retry-policy'
 import type { ScanDraft } from '#domain/job/scan-draft'
 import { insertOrReplaceDraft } from './scan-draft.repository.js'
 
@@ -141,13 +142,23 @@ export class LucidJobRepository implements JobRepository {
     return row ? toDomain(row) : null
   }
 
-  async requeueExpiredLeases(before: Date, now: Date): Promise<number> {
-    const result = await db.rawQuery(
+  async releaseExpiredLeases(
+    before: Date,
+    now: Date,
+  ): Promise<{ requeued: number; failed: number }> {
+    const failed = await db.rawQuery(
+      `update ai_job set status = 'failed', locked_at = null, finished_at = ?,
+              error_type = case kind when 'recipe_generation' then 'generation_failed'
+                                     else 'extraction_failed' end
+        where status = 'running' and locked_at < ? and attempts >= ?`,
+      [now, before, MAX_ATTEMPTS],
+    )
+    const requeued = await db.rawQuery(
       `update ai_job set status = 'queued', locked_at = null, run_at = ?
         where status = 'running' and locked_at < ?`,
       [now, before],
     )
-    return result.rowCount ?? 0
+    return { requeued: requeued.rowCount ?? 0, failed: failed.rowCount ?? 0 }
   }
 
   async delete(id: string): Promise<void> {

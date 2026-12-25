@@ -135,6 +135,7 @@ export default class JobProvider {
     const { JobRunner } = await import('#infrastructure/job/job-runner')
     const { logContext } = await import('#infrastructure/shared/log-context')
 
+    const unitTimeoutMs = env.get('JOB_UNIT_TIMEOUT_MS', 120_000)
     const runJob = new RunJob({
       jobs,
       drafts,
@@ -148,7 +149,7 @@ export default class JobProvider {
       resolveRecipeGeneration,
       reportFailure: (error, attributes) =>
         logger.warn({ 'event.outcome': 'failure', ...attributes, err: error }, 'job unit failed'),
-      unitTimeoutMs: env.get('JOB_UNIT_TIMEOUT_MS', 120_000),
+      unitTimeoutMs,
       draftTtlHours: env.get('SCAN_DRAFT_TTL_HOURS', 48),
     })
     const purge = new PurgeExpired(drafts, jobs, storage, clock)
@@ -199,6 +200,13 @@ export default class JobProvider {
       purge: () => purge.execute(),
       clock,
       maxConcurrency: env.get('JOB_MAX_CONCURRENCY', 2),
+      // Renewed after each photo, so it only has to outlast one AI call.
+      leaseMs: unitTimeoutMs + 60_000,
+      onLeasesReleased: (count) =>
+        logger.warn(
+          { 'app.operation': 'job.release_leases', 'event.outcome': 'success', ...count },
+          'interrupted jobs released',
+        ),
       onError: (error, message, attributes) =>
         logger.error(
           {

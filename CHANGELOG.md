@@ -12,6 +12,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Hosted instances reach public Home Assistant addresses only; list the private hosts to keep in `HOME_ASSISTANT_ALLOWED_HOSTS`. Self-hosted instances are unchanged.
 - A household member who subscribes gets their own Stripe customer instead of the previous payer's.
 - Scan photos are read in memory by the scan routes, once the session is checked, instead of going through temporary files.
+- Docker Compose passes the AI task queue settings and `AI_QUOTA_EXEMPT_HOUSEHOLD_IDS` to the backend.
 
 ### Fixed
 - The exported web app starts again instead of showing a blank page, and the web image build now fails if that regresses.
@@ -20,6 +21,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - One unreadable field no longer costs the whole scan: unusable lines are dropped, a missing date or total is filled in for review, and weighed quantities (0.456 kg) become whole ones (456 g).
 - AI tasks: an answer that arrives after the time limit is dropped, so it can no longer save recipes twice or use the monthly quota, and a retry never counts the same task a second time.
 - Receipt scans: a retry after a storage error reads the photo again instead of producing an empty receipt.
+- AI task queue: an update lets a running task finish, an interrupted one starts again within three minutes instead of ten, and one that keeps crashing the server is given up.
 
 ## [1.1.0]
 

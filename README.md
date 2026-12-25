@@ -47,6 +47,8 @@ services:
     # Pin a version from the Releases page (e.g. 1.0.0) once one exists; main follows development
     image: ghcr.io/floriaaan/garde-manger-backend:${GARDE_MANGER_VERSION:-main}
     restart: unless-stopped
+    # Lets a running AI task finish before an update restarts the backend.
+    stop_grace_period: 40s
     depends_on:
       db:
         condition: service_healthy

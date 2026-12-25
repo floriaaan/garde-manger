@@ -47,6 +47,8 @@ services:
     # Fige une version de la page Releases (ex. 1.0.0) dès qu’il y en a une ; main suit le développement
     image: ghcr.io/floriaaan/garde-manger-backend:${GARDE_MANGER_VERSION:-main}
     restart: unless-stopped
+    # Laisse une tâche IA en cours se terminer avant un redémarrage.
+    stop_grace_period: 40s
     depends_on:
       db:
         condition: service_healthy
