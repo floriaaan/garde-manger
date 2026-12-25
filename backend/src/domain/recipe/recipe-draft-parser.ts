@@ -3,6 +3,7 @@ import {
   RecipeGenerationEmptyError,
   RecipeGenerationParseError,
 } from './recipe-generation.errors.js'
+import { extractJsonBlock } from '../shared/ai-answer.js'
 
 interface RawRecipeDraft {
   title?: unknown
@@ -11,12 +12,6 @@ interface RawRecipeDraft {
   preparationTime?: unknown
   tags?: unknown
   ingredients?: unknown
-}
-
-/** Models sometimes wrap JSON in a ```json fenced block despite instructions — strip it. */
-function extractJsonBlock(text: string): string {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/)
-  return fenced?.[1] ? fenced[1].trim() : text.trim()
 }
 
 function parseIngredient(

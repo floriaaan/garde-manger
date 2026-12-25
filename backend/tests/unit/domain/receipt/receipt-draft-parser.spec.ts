@@ -91,4 +91,68 @@ test.group('parseReceiptDraftJson', () => {
     })
     assert.isNull(parseReceiptDraftJson(negativeEstimate).items[0]?.expiresInDays)
   })
+
+  const receipt = (fields: object) =>
+    JSON.stringify({
+      storeName: 'X',
+      scannedAt: '2026-08-26',
+      totalAmount: 5,
+      items: [],
+      ...fields,
+    })
+  const line = { name: 'Tomates', quantity: 1, unit: 'pièce', price: 2 }
+  const now = new Date('2026-09-20T10:00:00Z')
+
+  test('reads the purchase date, or falls back to the day of the scan', ({ assert }) => {
+    for (const [printed, expected] of [
+      ['2026-08-26', '2026-08-26'],
+      ['05/08/2026', '2026-08-05'],
+      ['illisible', '2026-09-20'],
+      ['2062-08-26', '2026-09-20'],
+      [null, '2026-09-20'],
+    ]) {
+      const { scannedAt } = parseReceiptDraftJson(receipt({ scannedAt: printed }), now)
+      assert.equal(scannedAt.toISOString().slice(0, 10), expected)
+    }
+  })
+
+  test('adds up the lines when the total is missing', ({ assert }) => {
+    const items = [
+      { ...line, price: 2.1 },
+      { ...line, price: '1,20 €' },
+    ]
+    assert.equal(parseReceiptDraftJson(receipt({ totalAmount: null, items }), now).totalAmount, 3.3)
+  })
+
+  test('drops an unusable line instead of losing the receipt', ({ assert }) => {
+    const items = [line, { name: 'X' }, { ...line, name: ' ' }, { ...line, quantity: -1 }, null]
+    assert.deepEqual(
+      parseReceiptDraftJson(receipt({ items }), now).items.map((item) => item.name),
+      ['Tomates'],
+    )
+  })
+
+  test('every quantity and price it returns can be imported', ({ assert }) => {
+    const items = [
+      { ...line, quantity: 0.456, unit: 'kg' },
+      { ...line, quantity: 1.5, unit: 'L' },
+      { ...line, quantity: 0.3, unit: 'pièce' },
+      { ...line, price: 0 },
+      { ...line, price: -0.5 },
+    ]
+    assert.deepEqual(
+      parseReceiptDraftJson(receipt({ items }), now).items.map((i) => [
+        i.quantity,
+        i.unit,
+        i.price,
+      ]),
+      [
+        [456, 'g', 2],
+        [1500, 'ml', 2],
+        [1, 'pièce', 2],
+        [1, 'pièce', null],
+        [1, 'pièce', null],
+      ],
+    )
+  })
 })
