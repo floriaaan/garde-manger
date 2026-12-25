@@ -8,6 +8,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Gemini calls use `gemini-3.5-flash-lite`, ahead of the retirement of `gemini-2.5-flash`, and the model is declared in one place.
 - Hosted instances reach public Home Assistant addresses only; list the private hosts to keep in `HOME_ASSISTANT_ALLOWED_HOSTS`. Self-hosted instances are unchanged.
 - A household member who subscribes gets their own Stripe customer instead of the previous payer's.
+- Scan photos are read in memory by the scan routes, once the session is checked, instead of going through temporary files.
 
 ### Fixed
 - The exported web app starts again instead of showing a blank page, and the web image build now fails if that regresses.

@@ -1,4 +1,7 @@
+import { readdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { insertOrReplaceDraft } from '#infrastructure/database/job/scan-draft.repository'
 
@@ -89,6 +92,47 @@ test.group('job: enqueue, read, retry, dismiss, drafts', (group) => {
     const cookie = await signUpWithHousehold(client, 'job-nofile@example.com')
     const response = await client.post('/api/jobs/receipt-scan').headers({ cookie })
     response.assertStatus(422)
+    const list = await client.get('/api/jobs').headers({ cookie })
+    assert.lengthOf(list.body().jobs, 0)
+  })
+
+  test('an upload reaches storage intact and leaves nothing in the temp folder', async ({
+    client,
+    assert,
+  }) => {
+    const cookie = await signUpWithHousehold(client, 'job-tmp@example.com')
+    const before = await readdir(tmpdir())
+    const anonymous = await client
+      .post('/api/jobs/receipt-scan')
+      .file('image', fakePngBytes, { filename: 'ticket.png' })
+    const accepted = await enqueueReceipt(client, cookie)
+    assert.deepEqual(await readdir(tmpdir()), before)
+
+    anonymous.assertStatus(401)
+    accepted.assertStatus(202)
+    const row = await db.from('ai_job').where('id', accepted.body().job.id).firstOrFail()
+    const storage = await app.container.make('shared.storage')
+    const stored = await storage.read(row.input.imageKeys[0])
+    assert.isTrue(stored?.buffer.equals(fakePngBytes))
+    assert.equal(stored?.contentType, 'image/png')
+  })
+
+  test('too many, too large or disguised photos are refused as a whole', async ({
+    client,
+    assert,
+  }) => {
+    const cookie = await signUpWithHousehold(client, 'job-refused@example.com')
+    const tooLarge = Buffer.concat([fakePngBytes, Buffer.alloc(10 * 1024 * 1024 + 1)])
+    for (const photos of [
+      Array.from({ length: 6 }, () => fakePngBytes),
+      [fakePngBytes, tooLarge],
+      [fakePngBytes, Buffer.from('just some text, whatever its name says')],
+    ]) {
+      const request = client.post('/api/jobs/fridge-scan').headers({ cookie })
+      for (const photo of photos) request.file('images', photo, { filename: 'photo.png' })
+      const response = await request
+      response.assertStatus(422)
+    }
     const list = await client.get('/api/jobs').headers({ cookie })
     assert.lengthOf(list.body().jobs, 0)
   })

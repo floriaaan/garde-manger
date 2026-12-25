@@ -1,5 +1,4 @@
 import { resolveBinding } from '#presentation/shared/resolve-binding'
-import { readFile } from 'node:fs/promises'
 import type { HttpContext } from '@adonisjs/core/http'
 import { trace } from '@opentelemetry/api'
 import { requireAuthenticatedUser } from '#presentation/shared/auth-context'
@@ -9,6 +8,7 @@ import { generateRecipesValidator } from '#presentation/recipe/recipe.validator'
 import { toJobDto, toScanDraftDto } from './job.dto.js'
 import { AiQuotaExceededError } from '#domain/settings/ai-quota-exceeded.error'
 import { enqueueScanValidator } from './job.validator.js'
+import { readScanUpload } from './read-scan-upload.js'
 import type { AiLanguage } from '#domain/shared/ai-language'
 import type { JobKind } from '#domain/job/job.aggregate'
 import { EnqueueJob } from '#application/job/enqueue-job.use-case'
@@ -21,20 +21,12 @@ import { GetScanDraft } from '#application/job/get-scan-draft.use-case'
 import { ListScanDrafts } from '#application/job/list-scan-drafts.use-case'
 import { DiscardScanDraft } from '#application/job/discard-scan-draft.use-case'
 
-const MAX_FRIDGE_PHOTOS = 5
-const IMAGE_RULES = { extnames: ['jpg', 'jpeg', 'png', 'webp'], size: '10mb' }
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp']
+const FRIDGE_PHOTOS = { field: 'images', extnames: IMAGE_EXTENSIONS, maxFiles: 5 }
 // A receipt is the one scan a household might already have as a PDF (a
 // mailed invoice, an emailed ticket) instead of a photo — the fridge scan
 // stays camera-only, so its rules are untouched.
-const RECEIPT_RULES = { extnames: [...IMAGE_RULES.extnames, 'pdf'], size: '10mb' }
-
-const CONTENT_TYPES: Record<string, string> = {
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  png: 'image/png',
-  webp: 'image/webp',
-  pdf: 'application/pdf',
-}
+const RECEIPT_FILE = { field: 'image', extnames: [...IMAGE_EXTENSIONS, 'pdf'], maxFiles: 1 }
 
 function currentTraceparent(): string | null {
   const span = trace.getActiveSpan()?.spanContext()
@@ -244,29 +236,22 @@ export default class JobController {
           prompt = body.prompt
           language = body.language
         } else {
+          const upload = await readScanUpload(
+            ctx,
+            kind === 'receipt_scan' ? RECEIPT_FILE : FRIDGE_PHOTOS,
+          )
           const scanBody = await ctx.request.validateUsing(enqueueScanValidator)
           language = scanBody.language
-          const files =
-            kind === 'receipt_scan'
-              ? [ctx.request.file('image', RECEIPT_RULES)]
-              : ctx.request.files('images', IMAGE_RULES)
-          const usable = files.filter((file) => file?.tmpPath && file.isValid)
-          const tooMany = kind === 'fridge_scan' && files.length > MAX_FRIDGE_PHOTOS
-          if (usable.length === 0 || usable.length !== files.length || tooMany) {
+          if (upload.images.length === 0 || upload.images.length !== upload.received) {
             ctx.logger.warn(
-              { kind, received: files.length, usable: usable.length },
+              { kind, received: upload.received, usable: upload.images.length },
               'job enqueue: no usable file in upload',
             )
             const { status, body } = serializeError('extraction_failed')
             ctx.response.status(status).json(body)
             return { failed: true }
           }
-          images = await Promise.all(
-            usable.map(async (file) => ({
-              buffer: await readFile(file!.tmpPath!),
-              contentType: CONTENT_TYPES[file!.extname ?? 'jpg'] ?? 'image/jpeg',
-            })),
-          )
+          images = upload.images
         }
 
         // Refuse up front when the quota is already spent, so no job row (and no
