@@ -44,4 +44,7 @@ export interface SubscriptionPort {
    * they paid for loses access immediately. Empty if the user never paid.
    */
   revokeForPayer(userId: string, now: Date): Promise<string[]>
+
+  /** Same, for the household itself, whoever pays (cf. `DeleteHousehold`). */
+  revokeForHousehold(householdId: string, now: Date): Promise<string[]>
 }

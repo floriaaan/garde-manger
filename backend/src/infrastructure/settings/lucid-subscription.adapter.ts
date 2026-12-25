@@ -30,10 +30,18 @@ export class LucidSubscriptionAdapter implements SubscriptionPort {
     }
   }
 
-  async revokeForPayer(userId: string, now: Date): Promise<string[]> {
-    const rows = await HouseholdSubscriptionModel.query().where('payer_user_id', userId)
+  revokeForPayer(userId: string, now: Date): Promise<string[]> {
+    return this.revokeWhere('payer_user_id', userId, now)
+  }
+
+  revokeForHousehold(householdId: string, now: Date): Promise<string[]> {
+    return this.revokeWhere('household_id', householdId, now)
+  }
+
+  private async revokeWhere(column: string, value: string, now: Date): Promise<string[]> {
+    const rows = await HouseholdSubscriptionModel.query().where(column, value)
     await HouseholdSubscriptionModel.query()
-      .where('payer_user_id', userId)
+      .where(column, value)
       .update({ expiresAt: DateTime.fromJSDate(now) })
     return rows.flatMap((row) => (row.stripeSubscriptionId ? [row.stripeSubscriptionId] : []))
   }

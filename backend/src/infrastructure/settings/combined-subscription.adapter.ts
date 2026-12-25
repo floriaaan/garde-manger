@@ -37,4 +37,8 @@ export class CombinedSubscriptionAdapter implements SubscriptionPort {
     await this.apple.detachForPayer(userId)
     return this.stripe.revokeForPayer(userId, now)
   }
+
+  revokeForHousehold(householdId: string, now: Date): Promise<string[]> {
+    return this.stripe.revokeForHousehold(householdId, now)
+  }
 }

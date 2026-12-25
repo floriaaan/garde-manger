@@ -26,6 +26,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Importing a scan writes the receipt, its products and the spent draft together or not at all: two taps, or two members at once, no longer fill the fridge twice.
 - Photos are deleted with the failed or dismissed scan they belong to, and with a deleted household. A photo shown by a receipt is never removed.
 - Fridge scans: five photos of 10 MB each now go through (the server stopped at 20 MB in all), and a refused photo says whether it is too large or in the wrong format.
+- Deleting a household cancels its card subscription, whoever pays it. A cancellation the payment service refuses is now reported as an error.
 
 ### Security
 - Server errors, AI and payment logs no longer carry technical details or the content of a scan.

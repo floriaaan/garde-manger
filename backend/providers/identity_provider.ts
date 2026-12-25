@@ -80,6 +80,9 @@ export default class IdentityProvider {
         await resolver.make('identity.households'),
         await resolver.make('receipt.receipts'),
         await resolver.make('shared.storage'),
+        await resolver.make('settings.subscriptions'),
+        await resolver.make('settings.billing'),
+        await resolver.make('shared.clock'),
         (error, attributes) =>
           logger.error(
             {

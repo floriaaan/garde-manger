@@ -50,9 +50,22 @@ export class StripeBillingAdapter implements BillingPort {
           headers: this.headers(),
         },
       )
-      if (!response.ok) throw new Error(`Stripe ${response.status}`)
+      // 404: it was already stopped, there is nothing left to charge.
+      if (!response.ok && response.status !== 404) {
+        throw Object.assign(new Error(`Stripe ${response.status}`), { status: response.status })
+      }
     } catch (error) {
-      logger.warn({ err: error, subscriptionId }, 'stripe.cancel_subscription_failed')
+      // Someone keeps being charged for nothing until this is cancelled by hand in Stripe.
+      logger.error(
+        {
+          'app.operation': 'stripe.cancel_subscription',
+          'event.outcome': 'failure',
+          'http.response.status_code': (error as { status?: number }).status,
+          err: error,
+          subscriptionId,
+        },
+        'stripe.cancel_subscription_failed',
+      )
     }
   }
 

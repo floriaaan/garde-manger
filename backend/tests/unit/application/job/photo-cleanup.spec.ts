@@ -8,6 +8,8 @@ import type { JobRepository } from '#domain/job/interfaces/job-repository.interf
 import type { ScanDraftRepository } from '#domain/job/interfaces/scan-draft-repository.interface'
 import type { ReceiptRepository } from '#domain/receipt/interfaces/receipt-repository.interface'
 import type { HouseholdRepository } from '#domain/identity/interfaces/household-repository.interface'
+import type { SubscriptionPort } from '#domain/settings/interfaces/subscription-port.interface'
+import type { BillingPort } from '#domain/settings/interfaces/billing-port.interface'
 import type { ScanDraft } from '#domain/job/scan-draft'
 
 const now = new Date('2026-10-30T10:00:00Z')
@@ -114,6 +116,7 @@ test.group('Scan photos nobody can see any more', () => {
       },
     } as unknown as HouseholdRepository
     const reported: unknown[] = []
+    const householdsAtCancel: number[] = []
     const remove = (broken = false) =>
       new DeleteHousehold(
         repository,
@@ -126,6 +129,13 @@ test.group('Scan photos nobody can see any more', () => {
               },
             }
           : storage,
+        { revokeForHousehold: async () => ['sub_1'] } as unknown as SubscriptionPort,
+        {
+          cancelSubscription: async () => {
+            householdsAtCancel.push(households)
+          },
+        } as unknown as BillingPort,
+        clock,
         (_error, attributes) => reported.push(attributes),
       ).execute({ userId: 'u_1' })
 
@@ -134,6 +144,7 @@ test.group('Scan photos nobody can see any more', () => {
     assert.equal(households, 0)
     assert.deepEqual(deleted, ['elsewhere/r_1', 'scan/h_1/*'])
     assert.lengthOf(reported, 0)
+    assert.deepEqual(householdsAtCancel, [1], 'cancelled while the household still exists')
 
     const withBrokenDisk = await remove(true)
     assert.isTrue(withBrokenDisk.ok)

@@ -157,6 +157,10 @@ export const auth = betterAuth({
         if (household.ownerId !== user.id) {
           const { LeaveHousehold } = await import('#application/identity/leave-household.use-case')
           await new LeaveHousehold(households).execute({ userId: user.id })
+        } else {
+          // Cancels its subscription first, while the row naming it still exists.
+          const deleteHousehold = await app.container.make('identity.deleteHousehold')
+          await deleteHousehold.execute({ userId: user.id })
         }
 
         // Cf. `household.controller.ts`'s `leave`/`removeMember` — deleting
@@ -169,11 +173,6 @@ export const auth = betterAuth({
           await app.container.make('settings.billing'),
           await app.container.make('shared.clock'),
         ).execute({ userId: user.id })
-        // Revoke/cancel before the solo household cascade removes its billing row.
-        if (household.ownerId === user.id) {
-          const deleteHousehold = await app.container.make('identity.deleteHousehold')
-          await deleteHousehold.execute({ userId: user.id })
-        }
       },
     },
   },
