@@ -29,13 +29,19 @@ export interface RunJobDeps {
   products: ProductRepository
   idGenerator: IdGenerator
   clock: Clock
-  // Receipt/recipe quota is per call; a fridge scan is billed only on its first successful photo.
-  resolveReceiptExtraction: (householdId: string) => Promise<ReceiptExtractionPort>
+  // A task is counted on its first usable answer, never again on a retry.
+  resolveReceiptExtraction: (
+    householdId: string,
+    usageAlreadyRecorded?: boolean,
+  ) => Promise<ReceiptExtractionPort>
   resolveFridgeScanExtraction: (
     householdId: string,
     usageAlreadyRecorded?: boolean,
   ) => Promise<FridgeScanExtractionPort>
-  resolveRecipeGeneration: (householdId: string) => Promise<RecipeGenerationPort>
+  resolveRecipeGeneration: (
+    householdId: string,
+    usageAlreadyRecorded?: boolean,
+  ) => Promise<RecipeGenerationPort>
   /** Failures that no use case turns into a business refusal: without this they would leave no trace. */
   reportFailure: (error: unknown, attributes: Record<string, unknown>) => void
   unitTimeoutMs: number
@@ -64,11 +70,17 @@ export class RunJob {
   private async generate(job: Job): Promise<void> {
     job.beginRun()
     const result = await this.attempt(async () => {
-      const generation = await this.deps.resolveRecipeGeneration(job.householdId)
+      const generation = await this.deps.resolveRecipeGeneration(
+        job.householdId,
+        job.input.aiUsageRecorded === true,
+      )
       return new GenerateRecipes(
         this.deps.recipes,
         this.deps.products,
-        generation,
+        {
+          generate: (context) =>
+            this.answer(job, (signal) => generation.generate({ ...context, signal })),
+        },
         this.deps.idGenerator,
         this.deps.clock,
       ).execute({
@@ -94,6 +106,8 @@ export class RunJob {
     const existing = job.result?.draftId
       ? await this.deps.drafts.findById(job.result.draftId)
       : null
+    // Its draft was never saved, or is gone: only reading every photo again can rebuild it.
+    if (!existing) job.forgetResult()
     job.beginRun()
 
     let receiptDraft: ReceiptDraft | null = null
@@ -115,14 +129,15 @@ export class RunJob {
           return
         }
         job.recordUnit(index, false)
+        job.renewLease(this.deps.clock.now())
         lastError = outcome.error
         await this.deps.jobs.save(job)
         // Guaranteed to repeat on every remaining unit — don't spend them.
         if (isFatal(outcome.error)) break
         continue
       }
-      if (job.kind === 'fridge_scan') job.input.aiUsageRecorded = true
       job.recordUnit(index, true)
+      job.renewLease(this.deps.clock.now())
       if (job.kind === 'receipt_scan') receiptDraft = outcome.value as ReceiptDraft
       else fridgeItems.push(...(outcome.value as FridgeScanDraft).items)
       await this.deps.jobs.save(job)
@@ -157,8 +172,14 @@ export class RunJob {
     const image = key ? await this.deps.storage.read(key) : null
     if (!image) return Result.err('extraction_failed')
     return this.attempt(async () => {
-      const extraction = await this.deps.resolveReceiptExtraction(job.householdId)
-      return new ScanReceipt(extraction).execute({
+      const extraction = await this.deps.resolveReceiptExtraction(
+        job.householdId,
+        job.input.aiUsageRecorded === true,
+      )
+      return new ScanReceipt({
+        extract: (file, language) =>
+          this.answer(job, (signal) => extraction.extract(file, language, signal)),
+      }).execute({
         image: { buffer: image.buffer, contentType: image.contentType },
         language: job.input.language ?? 'fr',
       })
@@ -191,23 +212,22 @@ export class RunJob {
         job.householdId,
         job.input.aiUsageRecorded === true || job.progress.done > 0,
       )
-      return new ScanFridge(extraction).execute({
+      return new ScanFridge({
+        extract: (photo, language) =>
+          this.answer(job, (signal) => extraction.extract(photo, language, signal)),
+      }).execute({
         image: image.buffer,
         language: job.input.language ?? 'fr',
       })
     })
   }
 
-  /** One AI call, bounded in time; quota and timeout become plain error types instead of exceptions. */
+  /** Quota and timeout become plain error types instead of exceptions. */
   private async attempt<T>(
     fn: () => Promise<ResultType<T, string>>,
   ): Promise<ResultType<T, string>> {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new UnitTimeoutError()), this.deps.unitTimeoutMs)
-    })
     try {
-      return await Promise.race([fn(), timeout])
+      return await fn()
     } catch (error) {
       if (error instanceof AiQuotaExceededError) return Result.err('ai_quota_exceeded')
       if (error instanceof UnitTimeoutError) {
@@ -215,6 +235,27 @@ export class RunJob {
         return Result.err('ai_timeout')
       }
       throw error
+    }
+  }
+
+  /**
+   * One provider call, bounded in time. Past the limit the call is given up, not
+   * just ignored: a late answer would otherwise be counted, and its recipes saved,
+   * next to those of the retry. Only the call is bounded, never what is saved after.
+   */
+  private async answer<T>(job: Job, call: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new UnitTimeoutError())
+        controller.abort()
+      }, this.deps.unitTimeoutMs)
+    })
+    try {
+      const value = await Promise.race([call(controller.signal), timeout])
+      job.input.aiUsageRecorded = true
+      return value
     } finally {
       clearTimeout(timer)
     }

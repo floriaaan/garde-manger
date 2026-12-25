@@ -10,13 +10,22 @@ import { logAiAdapterFailure } from './log-ai-adapter-failure.js'
 export class GeminiFridgeScanExtractionAdapter implements FridgeScanExtractionPort {
   constructor(private readonly apiKey: string) {}
 
-  async extract(image: Buffer, language: AiLanguage = 'fr'): Promise<FridgeScanDraft> {
+  async extract(
+    image: Buffer,
+    language: AiLanguage = 'fr',
+    signal?: AbortSignal,
+  ): Promise<FridgeScanDraft> {
     if (!this.apiKey) throw new ReceiptExtractionUnavailableError('gemini')
 
-    const text = await generateWithGemini(this.apiKey, 'fridge-scan-extraction', [
-      { text: buildFridgeScanExtractionPrompt(language) },
-      { inlineData: { mimeType: 'image/jpeg', data: image.toString('base64') } },
-    ])
+    const text = await generateWithGemini(
+      this.apiKey,
+      'fridge-scan-extraction',
+      [
+        { text: buildFridgeScanExtractionPrompt(language) },
+        { inlineData: { mimeType: 'image/jpeg', data: image.toString('base64') } },
+      ],
+      signal,
+    )
 
     try {
       return parseFridgeScanDraftJson(text)

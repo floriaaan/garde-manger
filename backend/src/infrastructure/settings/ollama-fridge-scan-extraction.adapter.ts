@@ -14,13 +14,18 @@ export class OllamaFridgeScanExtractionAdapter implements FridgeScanExtractionPo
     private readonly model: string,
   ) {}
 
-  async extract(image: Buffer, language: AiLanguage = 'fr'): Promise<FridgeScanDraft> {
+  async extract(
+    image: Buffer,
+    language: AiLanguage = 'fr',
+    signal?: AbortSignal,
+  ): Promise<FridgeScanDraft> {
     if (!this.model) throw new ReceiptExtractionUnavailableError('ollama')
 
     let response: Response
     try {
       response = await fetchWithRetry(`${this.baseUrl}/api/generate`, {
         method: 'POST',
+        signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: this.model,

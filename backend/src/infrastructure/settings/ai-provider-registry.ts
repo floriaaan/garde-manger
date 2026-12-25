@@ -103,8 +103,10 @@ const receiptExtraction = createResolver<ReceiptExtractionPort>(
   },
   (provider) => new ReceiptExtractionUnavailableError(provider),
   (adapter, onSuccess) => ({
-    async extract(image, language) {
-      const draft = await adapter.extract(image, language)
+    async extract(image, language, signal) {
+      const draft = await adapter.extract(image, language, signal)
+      // An answer nobody waits for any more is not used, so it is not counted.
+      signal?.throwIfAborted()
       await onSuccess()
       return draft
     },
@@ -129,6 +131,7 @@ const recipeGeneration = createResolver<RecipeGenerationPort>(
   (adapter, onSuccess) => ({
     async generate(context) {
       const drafts = await adapter.generate(context)
+      context.signal?.throwIfAborted()
       await onSuccess()
       return drafts
     },
@@ -152,8 +155,10 @@ const fridgeScanExtraction = createResolver<FridgeScanExtractionPort>(
   // Fridge scan is a vision call like the receipt one, and shares its errors.
   (provider) => new ReceiptExtractionUnavailableError(provider),
   (adapter, onSuccess) => ({
-    async extract(image, language) {
-      const draft = await adapter.extract(image, language)
+    async extract(image, language, signal) {
+      const draft = await adapter.extract(image, language, signal)
+      // An answer nobody waits for any more is not used, so it is not counted.
+      signal?.throwIfAborted()
       await onSuccess()
       return draft
     },
@@ -179,8 +184,9 @@ export function resolveReceiptExtractionAdapter(
   quota: AiQuotaPort,
   clock: Clock,
   householdId: string | null,
+  usageAlreadyRecorded = false,
 ): Promise<ReceiptExtractionPort> {
-  return receiptExtraction.resolve(settings, quota, clock, householdId)
+  return receiptExtraction.resolve(settings, quota, clock, householdId, usageAlreadyRecorded)
 }
 
 export function resolveRecipeGenerationAdapter(
@@ -188,8 +194,9 @@ export function resolveRecipeGenerationAdapter(
   quota: AiQuotaPort,
   clock: Clock,
   householdId: string | null,
+  usageAlreadyRecorded = false,
 ): Promise<RecipeGenerationPort> {
-  return recipeGeneration.resolve(settings, quota, clock, householdId)
+  return recipeGeneration.resolve(settings, quota, clock, householdId, usageAlreadyRecorded)
 }
 
 export function resolveFridgeScanExtractionAdapter(

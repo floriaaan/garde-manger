@@ -9,5 +9,6 @@ import type { FridgeScanDraft } from '../fridge-scan-draft.js'
  * message anyway.
  */
 export interface FridgeScanExtractionPort {
-  extract(image: Buffer, language?: AiLanguage): Promise<FridgeScanDraft>
+  /** `signal`: same contract as `ReceiptExtractionPort`. */
+  extract(image: Buffer, language?: AiLanguage, signal?: AbortSignal): Promise<FridgeScanDraft>
 }

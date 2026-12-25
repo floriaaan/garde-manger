@@ -23,6 +23,7 @@ export class OllamaRecipeGenerationAdapter implements RecipeGenerationPort {
     try {
       response = await fetchWithRetry(`${this.baseUrl}/api/generate`, {
         method: 'POST',
+        signal: context.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: this.model,

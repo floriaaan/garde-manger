@@ -16,15 +16,21 @@ export class GeminiReceiptExtractionAdapter implements ReceiptExtractionPort {
   async extract(
     { buffer, contentType }: ReceiptFile,
     language: AiLanguage = 'fr',
+    signal?: AbortSignal,
   ): Promise<ReceiptDraft> {
     if (!this.apiKey) throw new ReceiptExtractionUnavailableError('gemini')
 
-    const text = await generateWithGemini(this.apiKey, 'receipt-extraction', [
-      { text: buildReceiptExtractionPrompt(language) },
-      // Gemini reads a PDF the same way it reads a photo — no separate
-      // API, just the real mime type instead of a hardcoded JPEG one.
-      { inlineData: { mimeType: contentType, data: buffer.toString('base64') } },
-    ])
+    const text = await generateWithGemini(
+      this.apiKey,
+      'receipt-extraction',
+      [
+        { text: buildReceiptExtractionPrompt(language) },
+        // Gemini reads a PDF the same way it reads a photo — no separate
+        // API, just the real mime type instead of a hardcoded JPEG one.
+        { inlineData: { mimeType: contentType, data: buffer.toString('base64') } },
+      ],
+      signal,
+    )
 
     try {
       return parseReceiptDraftJson(text)

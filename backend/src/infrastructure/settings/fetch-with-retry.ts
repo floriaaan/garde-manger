@@ -13,7 +13,7 @@ export async function fetchWithRetry(
   try {
     return await fetch(url, init)
   } catch (error) {
-    if (retries <= 0) throw error
+    if (retries <= 0 || init.signal?.aborted) throw error
     await new Promise((resolve) => setTimeout(resolve, delayMs))
     return fetchWithRetry(url, init, retries - 1, delayMs * 3)
   }

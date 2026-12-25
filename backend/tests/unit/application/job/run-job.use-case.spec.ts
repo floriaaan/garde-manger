@@ -365,3 +365,81 @@ test.group('RunJob: requesting user language', () => {
     }
   }
 })
+
+test.group('RunJob: an answer counts once, and only if it is used', () => {
+  const draft = { title: 'Soupe', description: null, instructions: 'Mixer.', preparationTime: 5 }
+  const recipeJob = (attempts: number) =>
+    Job.reconstruct({
+      ...propsOf(fridgeJob([])),
+      kind: 'recipe_generation',
+      input: { prompt: 'Une soupe' },
+      progress: { total: 1, done: 0, failed: [] },
+      attempts,
+    })
+
+  test('an answer arriving after the timeout is neither saved nor counted', async ({ assert }) => {
+    const savedRecipes: unknown[] = []
+    let answer: (drafts: never[]) => void = () => {}
+    let signal: AbortSignal | undefined
+    const { run } = setup([], {
+      unitTimeoutMs: 10,
+      products: { findByHousehold: async () => [] } as unknown as RunJobDeps['products'],
+      recipes: {
+        save: async (recipe: unknown) => savedRecipes.push(recipe),
+      } as unknown as RunJobDeps['recipes'],
+      resolveRecipeGeneration: async () => ({
+        generate: (context) => {
+          signal = context.signal
+          return new Promise((resolve) => (answer = resolve))
+        },
+      }),
+    })
+    const job = recipeJob(1)
+    await run.execute(job)
+    answer([{ ...draft, tags: [], ingredients: [] } as never])
+    await new Promise((resolve) => setImmediate(resolve))
+
+    assert.equal(job.status, 'queued')
+    assert.isTrue(signal?.aborted)
+    assert.isUndefined(job.input.aiUsageRecorded)
+    assert.lengthOf(savedRecipes, 0)
+  })
+
+  test('a retry after the answer was counted is free, for every kind', async ({ assert }) => {
+    for (const kind of ['receipt_scan', 'recipe_generation'] as const) {
+      const recorded: (boolean | undefined)[] = []
+      let saves = 0
+      const failingOnce = async () => {
+        if (++saves === 1) throw new Error('db hiccup')
+      }
+      const { run } = setup([], {
+        products: { findByHousehold: async () => [] } as unknown as RunJobDeps['products'],
+        recipes: { save: failingOnce } as unknown as RunJobDeps['recipes'],
+        jobs: {
+          save: async () => {},
+          saveWithDraft: failingOnce,
+        } as unknown as RunJobDeps['jobs'],
+        resolveReceiptExtraction: async (_household, already) => {
+          recorded.push(already)
+          return {
+            extract: async () => ({ storeName: 'X', scannedAt: now, totalAmount: 1, items: [] }),
+          }
+        },
+        resolveRecipeGeneration: async (_household, already) => {
+          recorded.push(already)
+          return { generate: async () => [{ ...draft, tags: [], ingredients: [] }] }
+        },
+      })
+      const job = Job.reconstruct({
+        ...propsOf(recipeJob(1)),
+        kind,
+        input: { prompt: 'Une soupe', imageKeys: ['a'] },
+      })
+      await run.execute(job)
+      assert.equal(job.status, 'queued', kind)
+      await run.execute(job)
+      assert.equal(job.status, 'succeeded', kind)
+      assert.deepEqual(recorded, [false, true], kind)
+    }
+  })
+})

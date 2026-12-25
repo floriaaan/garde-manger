@@ -23,6 +23,7 @@ export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
   async extract(
     { buffer, contentType }: ReceiptFile,
     language: AiLanguage = 'fr',
+    signal?: AbortSignal,
   ): Promise<ReceiptDraft> {
     if (!this.model) throw new ReceiptExtractionUnavailableError('ollama')
     // Ollama's `/api/generate` `images` field is a raster-image slot — a
@@ -36,6 +37,7 @@ export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
     try {
       response = await fetchWithRetry(`${this.baseUrl}/api/generate`, {
         method: 'POST',
+        signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: this.model,

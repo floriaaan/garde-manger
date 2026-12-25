@@ -9,13 +9,14 @@ export async function generateWithGemini(
   apiKey: string,
   feature: string,
   parts: Part[],
+  signal?: AbortSignal,
 ): Promise<string> {
   const client = new GoogleGenAI({ apiKey })
   try {
     const response = await client.models.generateContent({
       model: GEMINI_MODEL,
       contents: [{ role: 'user', parts }],
-      config: { responseMimeType: 'application/json' },
+      config: { responseMimeType: 'application/json', abortSignal: signal },
     })
     return response.text ?? ''
   } catch (error) {

@@ -18,6 +18,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Scan review screens stop waiting forever: a scan already imported or expired says so, and a dropped connection no longer hides one that is still running.
 - A failed AI task says why (service busy, request refused, too slow, no recipe found) instead of one generic message, refusals are no longer retried for nothing, and the last attempt of a fridge scan keeps the photos already read.
 - One unreadable field no longer costs the whole scan: unusable lines are dropped, a missing date or total is filled in for review, and weighed quantities (0.456 kg) become whole ones (456 g).
+- AI tasks: an answer that arrives after the time limit is dropped, so it can no longer save recipes twice or use the monthly quota, and a retry never counts the same task a second time.
+- Receipt scans: a retry after a storage error reads the photo again instead of producing an empty receipt.
 
 ## [1.1.0]
 

@@ -15,9 +15,12 @@ export class GeminiRecipeGenerationAdapter implements RecipeGenerationPort {
   async generate(context: RecipeGenerationContext): Promise<RecipeDraft[]> {
     if (!this.apiKey) throw new RecipeGenerationUnavailableError('gemini')
 
-    const text = await generateWithGemini(this.apiKey, 'recipe-generation', [
-      { text: buildRecipeGenerationPrompt(context) },
-    ])
+    const text = await generateWithGemini(
+      this.apiKey,
+      'recipe-generation',
+      [{ text: buildRecipeGenerationPrompt(context) }],
+      context.signal,
+    )
 
     try {
       return parseRecipeDraftsJson(text)

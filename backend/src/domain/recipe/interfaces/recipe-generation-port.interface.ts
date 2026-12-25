@@ -12,6 +12,8 @@ export interface RecipeGenerationContext {
   prompt?: string
   language?: AiLanguage
   prioritizeExpiringSoon: boolean
+  /** Same contract as `ReceiptExtractionPort`. */
+  signal?: AbortSignal
 }
 
 export interface RecipeGenerationPort {

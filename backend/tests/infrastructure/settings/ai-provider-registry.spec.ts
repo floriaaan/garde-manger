@@ -154,3 +154,22 @@ test.group('resolveRecipeGenerationAdapter (ai-provider-registry)', () => {
     assert.instanceOf(afterSwitch, OllamaRecipeGenerationAdapter)
   })
 })
+
+test('an answer given up on is not counted', async ({ assert }) => {
+  const original = GeminiReceiptExtractionAdapter.prototype.extract
+  const controller = new AbortController()
+  GeminiReceiptExtractionAdapter.prototype.extract = async () => {
+    controller.abort()
+    return { storeName: 'X', scannedAt: new Date(), totalAmount: 1, items: [] }
+  }
+  try {
+    const quota = fakeQuota()
+    const settings = fakeSettings('gemini', { access: { plan: 'free', limit: 5, used: 0 } })
+    const adapter = await resolveReceiptExtractionAdapter(settings, quota, fixedClock, 'h_1')
+    const file = { buffer: Buffer.from('x'), contentType: 'image/png' }
+    await assert.rejects(() => adapter.extract(file, 'fr', controller.signal))
+    assert.lengthOf(quota.recordedFor, 0)
+  } finally {
+    GeminiReceiptExtractionAdapter.prototype.extract = original
+  }
+})

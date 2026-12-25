@@ -19,10 +19,13 @@ export class OpenAiRecipeGenerationAdapter implements RecipeGenerationPort {
     const client = new OpenAI({ apiKey: this.apiKey })
     let text: string
     try {
-      const response = await client.chat.completions.create({
-        model: 'gpt-4o-mini',
-        messages: [{ role: 'user', content: buildRecipeGenerationPrompt(context) }],
-      })
+      const response = await client.chat.completions.create(
+        {
+          model: 'gpt-4o-mini',
+          messages: [{ role: 'user', content: buildRecipeGenerationPrompt(context) }],
+        },
+        { signal: context.signal },
+      )
       text = response.choices[0]?.message.content ?? ''
     } catch (error) {
       logAiAdapterFailure('recipe-generation', 'openai', error)

@@ -17,6 +17,7 @@ export class OpenAiReceiptExtractionAdapter implements ReceiptExtractionPort {
   async extract(
     { buffer, contentType }: ReceiptFile,
     language: AiLanguage = 'fr',
+    signal?: AbortSignal,
   ): Promise<ReceiptDraft> {
     if (!this.apiKey) throw new ReceiptExtractionUnavailableError('openai')
 
@@ -31,39 +32,45 @@ export class OpenAiReceiptExtractionAdapter implements ReceiptExtractionPort {
       // model sees it), so a scanned ticket takes that route and a photo
       // keeps the call this adapter always made.
       if (isPdf) {
-        const response = await client.responses.create({
-          model: 'gpt-4o-mini',
-          input: [
-            {
-              role: 'user',
-              content: [
-                { type: 'input_text', text: buildReceiptExtractionPrompt(language) },
-                {
-                  type: 'input_file',
-                  filename: 'receipt.pdf',
-                  file_data: `data:${contentType};base64,${buffer.toString('base64')}`,
-                },
-              ],
-            },
-          ],
-        })
+        const response = await client.responses.create(
+          {
+            model: 'gpt-4o-mini',
+            input: [
+              {
+                role: 'user',
+                content: [
+                  { type: 'input_text', text: buildReceiptExtractionPrompt(language) },
+                  {
+                    type: 'input_file',
+                    filename: 'receipt.pdf',
+                    file_data: `data:${contentType};base64,${buffer.toString('base64')}`,
+                  },
+                ],
+              },
+            ],
+          },
+          { signal },
+        )
         text = response.output_text ?? ''
       } else {
-        const response = await client.chat.completions.create({
-          model: 'gpt-4o-mini',
-          messages: [
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: buildReceiptExtractionPrompt(language) },
-                {
-                  type: 'image_url',
-                  image_url: { url: `data:${contentType};base64,${buffer.toString('base64')}` },
-                },
-              ],
-            },
-          ],
-        })
+        const response = await client.chat.completions.create(
+          {
+            model: 'gpt-4o-mini',
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  { type: 'text', text: buildReceiptExtractionPrompt(language) },
+                  {
+                    type: 'image_url',
+                    image_url: { url: `data:${contentType};base64,${buffer.toString('base64')}` },
+                  },
+                ],
+              },
+            ],
+          },
+          { signal },
+        )
         text = response.choices[0]?.message.content ?? ''
       }
     } catch (error) {
