@@ -580,6 +580,8 @@
     "days_ago": "{{value1}} days ago",
     "missing_photo_s": " — {{value1}} missing photo(s)",
     "partial_failure_suffix": " (some photos are missing)",
+    "scan_unavailable": "This scan is no longer available",
+    "scan_unavailable_explanation": "It may already have been imported, or it has expired. If your connection just dropped, try again.",
     "receipt_analysed_count_one": "Receipt analysed — {{count}} item",
     "receipt_analysed_count_other": "Receipt analysed — {{count}} items",
     "fridge_analysed_count_one": "Fridge analysed — {{count}} product",

@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Fixed
+- The exported web app starts again instead of showing a blank page, and the web image build now fails if that regresses.
+- Scan review screens stop waiting forever: a scan already imported or expired says so, and a dropped connection no longer hides one that is still running.
+
 ## [1.1.0]
 
 Changes since `1.0.2`.

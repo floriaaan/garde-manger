@@ -602,6 +602,8 @@
     "days_ago": "il y a {{value1}} j",
     "missing_photo_s": " — {{value1}} photo(s) manquante(s)",
     "partial_failure_suffix": " (certaines photos manquent)",
+    "scan_unavailable": "Ce scan n’est plus disponible",
+    "scan_unavailable_explanation": "Il a peut-être déjà été importé, ou il a expiré. Si ta connexion vient de couper, réessaie.",
     "receipt_analysed_count_one": "Ticket analysé — {{count}} article",
     "receipt_analysed_count_other": "Ticket analysé — {{count}} articles",
     "fridge_analysed_count_one": "Frigo analysé — {{count}} produit",

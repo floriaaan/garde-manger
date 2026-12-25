@@ -33,12 +33,13 @@ import { goBack } from '../shared/navigation.js'
 import { useSoftPalette } from '../dashboard/soft-palette.js'
 import type { SoftPalette } from '../dashboard/soft-palette.js'
 import { CircleCheckIcon, CircleXIcon, FileTextIcon, ReceiptIcon, StoreIcon, WalletIcon } from '../dashboard/dashboard-icons.js'
+import { ScanUnavailable } from '../job/scan-unavailable.js'
 import { FormField } from '../fridge/form-field.js'
 import { DateField } from '../fridge/date-field.js'
 import { ReceiptItemRow, type EditableReceiptItem, type ReceiptItemErrors } from './receipt-item-row.js'
 import { useEnqueueReceiptScanMutation, useRetryJobMutation } from '../../application/job/job-mutations.js'
-import { useJobQuery } from '../../application/job/jobs.query.js'
-import { useScanDraftQuery, SCAN_DRAFTS_KEY } from '../../application/job/scan-drafts.query.js'
+import { SCAN_DRAFTS_KEY } from '../../application/job/scan-drafts.query.js'
+import { useScanReview } from '../../application/job/scan-review.query.js'
 import { useWatchJob } from '../../application/job/watched-jobs.js'
 import { useImportReceiptMutation } from '../../application/receipt/import-receipt.mutation.js'
 import { LOCATIONS } from '../../domain/fridge/location.js'
@@ -214,10 +215,8 @@ export function ReceiptReviewScreen({
   const startedRef = useRef(false)
   const seededRef = useRef(false)
 
-  const job = useJobQuery(jobId).data ?? null
+  const { job, draftId, draft, unavailable, retry: lookAgain } = useScanReview(jobId, draftIdParam)
   useWatchJob(jobId)
-  const draftId = draftIdParam ?? job?.result?.draftId
-  const draft = useScanDraftQuery(draftId).data ?? null
 
   async function runScan() {
     if (!imageUri) return
@@ -426,6 +425,14 @@ export function ReceiptReviewScreen({
             />
           </YStack>
         </YStack>
+      </AppShell>
+    )
+  }
+
+  if (unavailable && items.length === 0) {
+    return (
+      <AppShell nav={nav} header={header}>
+        <ScanUnavailable palette={palette} onRetry={lookAgain} />
       </AppShell>
     )
   }
