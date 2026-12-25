@@ -246,6 +246,18 @@ test.group('job: enqueue, read, retry, dismiss, drafts', (group) => {
 
     const after = await client.get('/api/scan-drafts').headers({ cookie })
     assert.lengthOf(after.body().drafts, 0)
+
+    // Missing photos can no longer be added to a scan once it is in the fridge.
+    await db
+      .from('ai_job')
+      .where('id', jobId)
+      .update({
+        status: 'succeeded',
+        result: { draftId: 'draft-1' },
+        progress: { total: 2, done: 1, failed: [1] },
+      })
+    const retry = await client.post(`/api/jobs/${jobId}/retry`).headers({ cookie })
+    retry.assertStatus(409)
   })
 })
 

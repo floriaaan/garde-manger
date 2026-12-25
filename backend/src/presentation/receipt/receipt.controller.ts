@@ -44,6 +44,7 @@ export default class ReceiptController {
           // Server-generated only (the draft's stored photo); never sourced from client
           // input to avoid unsanitized data reaching filesystem paths.
           imageKey: draft?.imageKeys[0] ?? null,
+          draftId: draft?.id ?? null,
           items: payload.items.map((item) => ({
             name: item.name,
             quantity: item.quantity,

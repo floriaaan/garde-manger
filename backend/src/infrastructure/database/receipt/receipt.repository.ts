@@ -1,10 +1,13 @@
 import { DateTime } from 'luxon'
 import ReceiptModel from './receipt.lucid.js'
 import { toDomain } from './receipt.mapper.js'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { ReceiptRepository } from '#domain/receipt/interfaces/receipt-repository.interface'
 import type { Receipt } from '#domain/receipt/receipt.entity'
 
 export class LucidReceiptRepository implements ReceiptRepository {
+  constructor(private readonly client?: TransactionClientContract) {}
+
   async findById(id: string): Promise<Receipt | null> {
     const row = await ReceiptModel.find(id)
     return row ? toDomain(row) : null
@@ -28,6 +31,7 @@ export class LucidReceiptRepository implements ReceiptRepository {
         imageKey: receipt.imageKey,
         itemsCount: receipt.itemsCount,
       },
+      { client: this.client },
     )
   }
 }

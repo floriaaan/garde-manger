@@ -12,6 +12,7 @@ import type { EnqueueJob } from '#application/job/enqueue-job.use-case'
 import type { ApplicationService } from '@adonisjs/core/types'
 import type { JobRepository } from '#domain/job/interfaces/job-repository.interface'
 import type { ScanDraftRepository } from '#domain/job/interfaces/scan-draft-repository.interface'
+import type { ScanImportRepository } from '#domain/job/interfaces/scan-import-repository.interface'
 import type { JobRunner } from '#infrastructure/job/job-runner'
 
 /**
@@ -32,10 +33,7 @@ export default class JobProvider {
 
     this.app.container.bind('job.finalizeScanDraft', async (resolver) => {
       const { FinalizeScanDraft } = await import('#application/job/finalize-scan-draft.use-case')
-      return new FinalizeScanDraft(
-        await resolver.make('job.scanDrafts'),
-        await resolver.make('shared.storage'),
-      )
+      return new FinalizeScanDraft(await resolver.make('shared.storage'))
     })
 
     this.app.container.bind('job.listJobs', async (resolver) => {
@@ -50,7 +48,11 @@ export default class JobProvider {
 
     this.app.container.bind('job.retryJob', async (resolver) => {
       const { RetryJob } = await import('#application/job/retry-job.use-case')
-      return new RetryJob(await resolver.make('job.jobs'), await resolver.make('shared.clock'))
+      return new RetryJob(
+        await resolver.make('job.jobs'),
+        await resolver.make('job.scanDrafts'),
+        await resolver.make('shared.clock'),
+      )
     })
 
     this.app.container.bind('job.dismissJob', async (resolver) => {
@@ -99,6 +101,12 @@ export default class JobProvider {
       const { LucidScanDraftRepository } =
         await import('#infrastructure/database/job/scan-draft.repository')
       return new LucidScanDraftRepository()
+    })
+
+    this.app.container.singleton('job.scanImports', async () => {
+      const { LucidScanImportRepository } =
+        await import('#infrastructure/database/job/scan-import.repository')
+      return new LucidScanImportRepository()
     })
   }
 
@@ -241,5 +249,6 @@ declare module '@adonisjs/core/types' {
     'job.enqueueJob': EnqueueJob
     'job.jobs': JobRepository
     'job.scanDrafts': ScanDraftRepository
+    'job.scanImports': ScanImportRepository
   }
 }

@@ -22,6 +22,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - AI tasks: an answer that arrives after the time limit is dropped, so it can no longer save recipes twice or use the monthly quota, and a retry never counts the same task a second time.
 - Receipt scans: a retry after a storage error reads the photo again instead of producing an empty receipt.
 - AI task queue: an update lets a running task finish, an interrupted one starts again within three minutes instead of ten, and one that keeps crashing the server is given up.
+- Importing a scan writes the receipt, its products and the spent draft together or not at all: two taps, or two members at once, no longer fill the fridge twice.
 
 ## [1.1.0]
 
