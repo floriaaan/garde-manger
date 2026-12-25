@@ -13,7 +13,7 @@ import type { ScanDraft } from '#domain/job/scan-draft'
 import type { ReceiptDraft } from '#domain/receipt/receipt-draft'
 import type { FridgeScanDraft, FridgeScanDraftItem } from '#domain/fridge/fridge-scan-draft'
 import { mergeScanItems } from '#domain/fridge/fridge-scan-merge'
-import { isFatal } from '#domain/job/retry-policy'
+import { isFatal, MAX_ATTEMPTS } from '#domain/job/retry-policy'
 import { AiQuotaExceededError } from '#domain/settings/ai-quota-exceeded.error'
 import { Result } from '#domain/shared/result'
 import type { Result as ResultType } from '#domain/shared/result'
@@ -36,6 +36,8 @@ export interface RunJobDeps {
     usageAlreadyRecorded?: boolean,
   ) => Promise<FridgeScanExtractionPort>
   resolveRecipeGeneration: (householdId: string) => Promise<RecipeGenerationPort>
+  /** Failures that no use case turns into a business refusal: without this they would leave no trace. */
+  reportFailure: (error: unknown, attributes: Record<string, unknown>) => void
   unitTimeoutMs: number
   draftTtlHours: number
 }
@@ -51,8 +53,9 @@ export class RunJob {
     try {
       if (job.kind === 'recipe_generation') await this.generate(job)
       else await this.scan(job)
-    } catch {
+    } catch (error) {
       // Unexpected (bug, DB hiccup): same retry budget as any other failure.
+      this.deps.reportFailure(error, { 'error.code': failureType, 'job.attempt': job.attempts })
       job.fail(failureType, this.deps.clock.now())
       await this.deps.jobs.save(job)
     }
@@ -74,7 +77,7 @@ export class RunJob {
         prompt: job.input.prompt,
         language: job.input.language ?? 'fr',
       })
-    }, 'generation_failed')
+    })
 
     if (!result.ok) {
       job.recordUnit(0, false)
@@ -96,14 +99,21 @@ export class RunJob {
     let receiptDraft: ReceiptDraft | null = null
     const fridgeItems: FridgeScanDraftItem[] = []
     let lastError = 'extraction_failed'
+    const lastAttempt = job.attempts >= MAX_ATTEMPTS
 
     for (const index of job.pendingUnits()) {
       const outcome =
         job.kind === 'receipt_scan'
           ? await this.scanReceiptUnit(job, keys[index])
-          : await this.scanFridgeUnit(job, keys[index])
+          : await this.scanFridgeUnit(job, keys[index], lastAttempt)
 
       if (!outcome.ok) {
+        // Worth another run of the whole scan while some remain; the last one keeps what was read.
+        if (outcome.error === 'provider_busy' && !lastAttempt) {
+          job.fail(outcome.error, this.deps.clock.now())
+          await this.deps.jobs.save(job)
+          return
+        }
         job.recordUnit(index, false)
         lastError = outcome.error
         await this.deps.jobs.save(job)
@@ -152,10 +162,28 @@ export class RunJob {
         image: { buffer: image.buffer, contentType: image.contentType },
         language: job.input.language ?? 'fr',
       })
-    }, 'extraction_failed')
+    })
   }
 
-  private async scanFridgeUnit(job: Job, key: string | undefined) {
+  private async scanFridgeUnit(
+    job: Job,
+    key: string | undefined,
+    lastAttempt: boolean,
+  ): Promise<ResultType<FridgeScanDraft, string>> {
+    try {
+      return await this.readFridgePhoto(job, key)
+    } catch (error) {
+      if (!lastAttempt) throw error
+      // One photo must not cost the member those already read, once no run is left to replay them.
+      this.deps.reportFailure(error, {
+        'error.code': 'extraction_failed',
+        'job.attempt': job.attempts,
+      })
+      return Result.err('extraction_failed')
+    }
+  }
+
+  private async readFridgePhoto(job: Job, key: string | undefined) {
     const image = key ? await this.deps.storage.read(key) : null
     if (!image) return Result.err('extraction_failed')
     return this.attempt(async () => {
@@ -167,13 +195,12 @@ export class RunJob {
         image: image.buffer,
         language: job.input.language ?? 'fr',
       })
-    }, 'extraction_failed')
+    })
   }
 
   /** One AI call, bounded in time; quota and timeout become plain error types instead of exceptions. */
   private async attempt<T>(
     fn: () => Promise<ResultType<T, string>>,
-    timeoutError: string,
   ): Promise<ResultType<T, string>> {
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<never>((_, reject) => {
@@ -183,7 +210,10 @@ export class RunJob {
       return await Promise.race([fn(), timeout])
     } catch (error) {
       if (error instanceof AiQuotaExceededError) return Result.err('ai_quota_exceeded')
-      if (error instanceof UnitTimeoutError) return Result.err(timeoutError)
+      if (error instanceof UnitTimeoutError) {
+        this.deps.reportFailure(error, { 'error.code': 'ai_timeout' })
+        return Result.err('ai_timeout')
+      }
       throw error
     } finally {
       clearTimeout(timer)

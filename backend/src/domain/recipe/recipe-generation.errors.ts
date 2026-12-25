@@ -12,3 +12,6 @@ export class RecipeGenerationUnavailableError extends Error {
 }
 
 export class RecipeGenerationParseError extends Error {}
+
+/** A valid answer with nothing in it: asking the same question again will not help. */
+export class RecipeGenerationEmptyError extends RecipeGenerationParseError {}

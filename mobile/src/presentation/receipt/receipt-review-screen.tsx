@@ -33,6 +33,7 @@ import { goBack } from '../shared/navigation.js'
 import { useSoftPalette } from '../dashboard/soft-palette.js'
 import type { SoftPalette } from '../dashboard/soft-palette.js'
 import { CircleCheckIcon, CircleXIcon, FileTextIcon, ReceiptIcon, StoreIcon, WalletIcon } from '../dashboard/dashboard-icons.js'
+import { aiFailureMessage } from '../job/job-labels.js'
 import { ScanUnavailable } from '../job/scan-unavailable.js'
 import { FormField } from '../fridge/form-field.js'
 import { DateField } from '../fridge/date-field.js'
@@ -250,7 +251,7 @@ export function ReceiptReviewScreen({
 
   const scanError: ScanError | null =
     enqueueError ??
-    (job?.status === 'failed' && job.error ? toScanError(job.error) : null)
+    (job?.status === 'failed' && job.error ? toScanError({ ...job.error, message: aiFailureMessage(job.error.type) ?? job.error.message }) : null)
   const scanPending = !scanError && !draft && (enqueueScan.isPending || Boolean(jobId) || Boolean(draftId))
 
   function retryScan() {

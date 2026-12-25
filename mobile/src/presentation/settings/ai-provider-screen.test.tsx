@@ -14,7 +14,7 @@ function selfHostedSettings(overrides: Partial<AiSettings> = {}): AiSettings {
     source: 'environment',
     availableProviders: ['gemini', 'openai'],
     canChooseProvider: true,
-    models: { vision: 'gemini-2.5-flash', text: 'gemini-2.5-flash' },
+    models: { vision: 'gemini-3.5-flash-lite', text: 'gemini-3.5-flash-lite' },
     access: { plan: 'self-hosted', used: 0, limit: null, resetsAt: null, expiresAt: null },
     ...overrides,
   }

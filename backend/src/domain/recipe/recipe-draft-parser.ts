@@ -1,5 +1,8 @@
 import type { RecipeDraft, RecipeDraftIngredient } from './recipe-draft.js'
-import { RecipeGenerationParseError } from './recipe-generation.errors.js'
+import {
+  RecipeGenerationEmptyError,
+  RecipeGenerationParseError,
+} from './recipe-generation.errors.js'
 
 interface RawRecipeDraft {
   title?: unknown
@@ -103,7 +106,7 @@ export function parseRecipeDraftsJson(text: string): RecipeDraft[] {
     throw new RecipeGenerationParseError('AI response is not a JSON array of recipes')
   }
   if (raw.length === 0) {
-    throw new RecipeGenerationParseError('AI response contained no recipes')
+    throw new RecipeGenerationEmptyError('AI response contained no recipes')
   }
 
   return raw.map(parseDraft)

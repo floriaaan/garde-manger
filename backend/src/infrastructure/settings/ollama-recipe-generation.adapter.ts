@@ -7,6 +7,7 @@ import { buildRecipeGenerationPrompt } from '#domain/recipe/recipe-generation-pr
 import { parseRecipeDraftsJson } from '#domain/recipe/recipe-draft-parser'
 import { RecipeGenerationUnavailableError } from '#domain/recipe/recipe-generation.errors'
 import { logAiAdapterFailure } from './log-ai-adapter-failure.js'
+import { toAiProviderCallError } from './to-ai-provider-call-error.js'
 import { fetchWithRetry } from './fetch-with-retry.js'
 
 export class OllamaRecipeGenerationAdapter implements RecipeGenerationPort {
@@ -31,7 +32,7 @@ export class OllamaRecipeGenerationAdapter implements RecipeGenerationPort {
       })
     } catch (error) {
       logAiAdapterFailure('recipe-generation', 'ollama', error, `unreachable at ${this.baseUrl}`)
-      throw new RecipeGenerationUnavailableError('ollama')
+      throw toAiProviderCallError('ollama', error)
     }
     if (!response.ok) {
       logAiAdapterFailure(
@@ -40,7 +41,7 @@ export class OllamaRecipeGenerationAdapter implements RecipeGenerationPort {
         new Error(`HTTP ${response.status}`),
         await response.text().catch(() => undefined),
       )
-      throw new RecipeGenerationUnavailableError('ollama')
+      throw toAiProviderCallError('ollama', { status: response.status })
     }
 
     const body = (await response.json()) as { response?: string }

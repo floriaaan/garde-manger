@@ -17,6 +17,10 @@ const STRING_ERROR_STATUS: Record<string, number> = {
   owner_cannot_leave: 409,
   provider_not_configured: 422,
   provider_choice_disabled: 403,
+  provider_busy: 422,
+  provider_rejected: 422,
+  ai_timeout: 422,
+  no_recipe_found: 422,
   ai_quota_exceeded: 402,
   already_subscribed: 409,
   no_subscription: 404,
@@ -62,6 +66,12 @@ const STRING_ERROR_MESSAGES: Record<string, string> = {
   owner_cannot_leave: 'Le propriétaire doit supprimer le foyer plutôt que le quitter.',
   provider_not_configured: 'Ce provider IA ne dispose pas des identifiants nécessaires.',
   provider_choice_disabled: "Le choix du fournisseur IA n'est pas disponible sur cette instance.",
+  provider_busy: "Le service d'IA est saturé ou injoignable. Réessayez dans quelques minutes.",
+  provider_rejected:
+    "Le service d'IA a refusé la demande. Si cela se reproduit, prévenez l'administrateur.",
+  ai_timeout: "Le service d'IA a mis trop de temps à répondre. Réessayez.",
+  no_recipe_found:
+    "L'IA n'a trouvé aucune recette pour cette demande. Essayez une demande plus large.",
   ai_quota_exceeded: 'Quota IA mensuel atteint.',
   already_subscribed: 'Ce foyer est déjà abonné.',
   no_subscription: 'Aucun abonnement à gérer : seule la personne qui a souscrit peut y accéder.',

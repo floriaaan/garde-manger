@@ -146,6 +146,8 @@ export default class JobProvider {
       resolveReceiptExtraction,
       resolveFridgeScanExtraction,
       resolveRecipeGeneration,
+      reportFailure: (error, attributes) =>
+        logger.warn({ 'event.outcome': 'failure', ...attributes, err: error }, 'job unit failed'),
       unitTimeoutMs: env.get('JOB_UNIT_TIMEOUT_MS', 120_000),
       draftTtlHours: env.get('SCAN_DRAFT_TTL_HOURS', 48),
     })

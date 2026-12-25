@@ -5,6 +5,6 @@ export const fakeAiSettings: AiSettings = {
   source: 'environment',
   availableProviders: ['gemini', 'openai'],
   canChooseProvider: true,
-  models: { vision: 'gemini-2.5-flash', text: 'gemini-2.5-flash' },
+  models: { vision: 'gemini-3.5-flash-lite', text: 'gemini-3.5-flash-lite' },
   access: { plan: 'free', used: 2, limit: 5, resetsAt: null, expiresAt: null },
 }

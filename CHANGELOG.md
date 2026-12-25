@@ -4,9 +4,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Changed
+- Gemini calls use `gemini-3.5-flash-lite`, ahead of the retirement of `gemini-2.5-flash`, and the model is declared in one place.
+
 ### Fixed
 - The exported web app starts again instead of showing a blank page, and the web image build now fails if that regresses.
 - Scan review screens stop waiting forever: a scan already imported or expired says so, and a dropped connection no longer hides one that is still running.
+- A failed AI task says why (service busy, request refused, too slow, no recipe found) instead of one generic message, refusals are no longer retried for nothing, and the last attempt of a fridge scan keeps the photos already read.
 
 ## [1.1.0]
 

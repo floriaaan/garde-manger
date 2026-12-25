@@ -9,6 +9,7 @@ import { Job } from '#domain/job/job.aggregate'
 import type { ScanDraft } from '#domain/job/scan-draft'
 import type { FridgeScanDraft } from '#domain/fridge/fridge-scan-draft'
 import { AiQuotaExceededError } from '#domain/settings/ai-quota-exceeded.error'
+import { AiProviderCallError } from '#domain/settings/ai-provider-call.error'
 import { ReceiptExtractionParseError } from '#domain/receipt/receipt-extraction.errors'
 
 const now = new Date('2026-09-20T10:00:00Z')
@@ -40,6 +41,7 @@ function setup(outcomes: (FridgeScanDraft | Error)[], overrides: Partial<RunJobD
   const saved: ScanDraft[] = []
   let jobSaves = 0
   const queue = [...outcomes]
+  const reported: unknown[] = []
   const deps = {
     jobs: {
       save: async () => {
@@ -68,11 +70,13 @@ function setup(outcomes: (FridgeScanDraft | Error)[], overrides: Partial<RunJobD
       },
     }),
     resolveRecipeGeneration: async () => ({ generate: async () => [] }),
+    reportFailure: (_error: unknown, attributes: Record<string, unknown>) =>
+      reported.push(attributes['error.code']),
     unitTimeoutMs: 1_000,
     draftTtlHours: 48,
     ...overrides,
   } as unknown as RunJobDeps
-  return { run: new RunJob(deps), saved, jobSaves: () => jobSaves }
+  return { run: new RunJob(deps), saved, reported, jobSaves: () => jobSaves }
 }
 
 test.group('RunJob: fridge scan', () => {
@@ -129,8 +133,10 @@ test.group('RunJob: fridge scan', () => {
     assert.equal(calls, 1)
   })
 
-  test('a unit exceeding the timeout counts as an extraction failure', async ({ assert }) => {
-    const { run } = setup([], {
+  test('a unit exceeding the timeout fails as a timeout, and leaves a trace', async ({
+    assert,
+  }) => {
+    const { run, reported } = setup([], {
       unitTimeoutMs: 10,
       resolveFridgeScanExtraction: async () => ({ extract: () => new Promise(() => {}) }),
     } as Partial<RunJobDeps>)
@@ -138,7 +144,48 @@ test.group('RunJob: fridge scan', () => {
     await run.execute(job)
 
     assert.equal(job.status, 'failed')
-    assert.equal(job.errorType, 'extraction_failed')
+    assert.equal(job.errorType, 'ai_timeout')
+    assert.deepEqual(reported, ['ai_timeout'])
+  })
+
+  test('a busy provider replays the whole scan while attempts remain', async ({ assert }) => {
+    const { run, saved } = setup([
+      { items: [item('Lait')] },
+      new AiProviderCallError('gemini', 'provider_busy'),
+    ])
+    const job = Job.reconstruct({ ...propsOf(fridgeJob(['a', 'b'])), attempts: 1 })
+    await run.execute(job)
+
+    assert.equal(job.status, 'queued')
+    assert.lengthOf(saved, 0)
+  })
+
+  test('the last attempt keeps the photos already read', async ({ assert }) => {
+    const failures = [new AiProviderCallError('gemini', 'provider_busy'), new Error('db hiccup')]
+    for (const failure of failures) {
+      const { run, saved } = setup([{ items: [item('Lait')] }, failure, { items: [item('Oeufs')] }])
+      const job = Job.reconstruct({ ...propsOf(fridgeJob(['a', 'b', 'c'])), attempts: 3 })
+      await run.execute(job)
+
+      assert.equal(job.status, 'succeeded')
+      assert.deepEqual(job.progress, { total: 3, done: 2, failed: [1] })
+      assert.lengthOf((saved[0]!.payload as FridgeScanDraft).items, 2)
+    }
+  })
+
+  test('a refused call fails at once with its own cause', async ({ assert }) => {
+    const { run } = setup([new AiProviderCallError('gemini', 'provider_rejected')])
+    const job = Job.reconstruct({ ...propsOf(fridgeJob(['a', 'b'])), attempts: 1 })
+    await run.execute(job)
+
+    assert.equal(job.status, 'failed')
+    assert.equal(job.errorType, 'provider_rejected')
+  })
+
+  test('an unexpected error is reported, not swallowed', async ({ assert }) => {
+    const { run, reported } = setup([new Error('db hiccup')])
+    await run.execute(fridgeJob(['a']))
+    assert.deepEqual(reported, ['extraction_failed'])
   })
 })
 

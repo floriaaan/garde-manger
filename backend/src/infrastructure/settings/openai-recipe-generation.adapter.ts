@@ -8,6 +8,7 @@ import { buildRecipeGenerationPrompt } from '#domain/recipe/recipe-generation-pr
 import { parseRecipeDraftsJson } from '#domain/recipe/recipe-draft-parser'
 import { RecipeGenerationUnavailableError } from '#domain/recipe/recipe-generation.errors'
 import { logAiAdapterFailure } from './log-ai-adapter-failure.js'
+import { toAiProviderCallError } from './to-ai-provider-call-error.js'
 
 export class OpenAiRecipeGenerationAdapter implements RecipeGenerationPort {
   constructor(private readonly apiKey: string) {}
@@ -25,7 +26,7 @@ export class OpenAiRecipeGenerationAdapter implements RecipeGenerationPort {
       text = response.choices[0]?.message.content ?? ''
     } catch (error) {
       logAiAdapterFailure('recipe-generation', 'openai', error)
-      throw error
+      throw toAiProviderCallError('openai', error)
     }
 
     try {

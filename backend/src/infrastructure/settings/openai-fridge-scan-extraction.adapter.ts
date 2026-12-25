@@ -6,6 +6,7 @@ import { parseFridgeScanDraftJson } from '#domain/fridge/fridge-scan-draft-parse
 import { ReceiptExtractionUnavailableError } from '#domain/receipt/receipt-extraction.errors'
 import { buildFridgeScanExtractionPrompt } from '#domain/fridge/fridge-scan-extraction-prompt'
 import { logAiAdapterFailure } from './log-ai-adapter-failure.js'
+import { toAiProviderCallError } from './to-ai-provider-call-error.js'
 
 export class OpenAiFridgeScanExtractionAdapter implements FridgeScanExtractionPort {
   constructor(private readonly apiKey: string) {}
@@ -34,7 +35,7 @@ export class OpenAiFridgeScanExtractionAdapter implements FridgeScanExtractionPo
       text = response.choices[0]?.message.content ?? ''
     } catch (error) {
       logAiAdapterFailure('fridge-scan-extraction', 'openai', error)
-      throw error
+      throw toAiProviderCallError('openai', error)
     }
 
     try {

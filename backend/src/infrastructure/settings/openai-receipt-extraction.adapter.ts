@@ -9,6 +9,7 @@ import { parseReceiptDraftJson } from '#domain/receipt/receipt-draft-parser'
 import { ReceiptExtractionUnavailableError } from '#domain/receipt/receipt-extraction.errors'
 import { buildReceiptExtractionPrompt } from '#domain/receipt/receipt-extraction-prompt'
 import { logAiAdapterFailure } from './log-ai-adapter-failure.js'
+import { toAiProviderCallError } from './to-ai-provider-call-error.js'
 
 export class OpenAiReceiptExtractionAdapter implements ReceiptExtractionPort {
   constructor(private readonly apiKey: string) {}
@@ -67,7 +68,7 @@ export class OpenAiReceiptExtractionAdapter implements ReceiptExtractionPort {
       }
     } catch (error) {
       logAiAdapterFailure('receipt-extraction', 'openai', error)
-      throw error
+      throw toAiProviderCallError('openai', error)
     }
 
     try {

@@ -5,6 +5,7 @@ import { parseFridgeScanDraftJson } from '#domain/fridge/fridge-scan-draft-parse
 import { ReceiptExtractionUnavailableError } from '#domain/receipt/receipt-extraction.errors'
 import { buildFridgeScanExtractionPrompt } from '#domain/fridge/fridge-scan-extraction-prompt'
 import { logAiAdapterFailure } from './log-ai-adapter-failure.js'
+import { toAiProviderCallError } from './to-ai-provider-call-error.js'
 import { fetchWithRetry } from './fetch-with-retry.js'
 
 export class OllamaFridgeScanExtractionAdapter implements FridgeScanExtractionPort {
@@ -35,7 +36,7 @@ export class OllamaFridgeScanExtractionAdapter implements FridgeScanExtractionPo
         error,
         `unreachable at ${this.baseUrl}`,
       )
-      throw new ReceiptExtractionUnavailableError('ollama')
+      throw toAiProviderCallError('ollama', error)
     }
     if (!response.ok) {
       logAiAdapterFailure(
@@ -44,7 +45,7 @@ export class OllamaFridgeScanExtractionAdapter implements FridgeScanExtractionPo
         new Error(`HTTP ${response.status}`),
         await response.text().catch(() => undefined),
       )
-      throw new ReceiptExtractionUnavailableError('ollama')
+      throw toAiProviderCallError('ollama', { status: response.status })
     }
 
     const body = (await response.json()) as { response?: string }

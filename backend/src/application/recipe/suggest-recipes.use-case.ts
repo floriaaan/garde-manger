@@ -5,7 +5,10 @@ import type { RecipeDraft } from '#domain/recipe/recipe-draft'
 import {
   RecipeGenerationUnavailableError,
   RecipeGenerationParseError,
+  RecipeGenerationEmptyError,
 } from '#domain/recipe/recipe-generation.errors'
+import { AiProviderCallError } from '#domain/settings/ai-provider-call.error'
+import type { AiProviderFailureReason } from '#domain/settings/ai-provider-call.error'
 import { Result } from '#domain/shared/result'
 import type { Result as ResultType } from '#domain/shared/result'
 
@@ -13,7 +16,8 @@ export interface SuggestRecipesInput {
   householdId: string
 }
 
-export type SuggestRecipesError = 'provider_not_configured' | 'generation_failed'
+export type SuggestRecipesError =
+  'provider_not_configured' | 'generation_failed' | 'no_recipe_found' | AiProviderFailureReason
 
 /** Never persists — `POST /api/recipes` (SaveRecipe) is how a suggestion gets kept. */
 export class SuggestRecipes implements UseCase<
@@ -43,6 +47,8 @@ export class SuggestRecipes implements UseCase<
     } catch (error) {
       if (error instanceof RecipeGenerationUnavailableError)
         return Result.err('provider_not_configured')
+      if (error instanceof AiProviderCallError) return Result.err(error.reason)
+      if (error instanceof RecipeGenerationEmptyError) return Result.err('no_recipe_found')
       if (error instanceof RecipeGenerationParseError) return Result.err('generation_failed')
       throw error
     }

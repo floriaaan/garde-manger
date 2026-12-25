@@ -11,6 +11,7 @@ import {
 } from '#domain/receipt/receipt-extraction.errors'
 import { buildReceiptExtractionPrompt } from '#domain/receipt/receipt-extraction-prompt'
 import { logAiAdapterFailure } from './log-ai-adapter-failure.js'
+import { toAiProviderCallError } from './to-ai-provider-call-error.js'
 import { fetchWithRetry } from './fetch-with-retry.js'
 
 export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
@@ -44,10 +45,8 @@ export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
         }),
       })
     } catch (error) {
-      // Unreachable host — never surfaced before, silently became the same
-      // generic "provider not configured" as a genuinely missing model.
       logAiAdapterFailure('receipt-extraction', 'ollama', error, `unreachable at ${this.baseUrl}`)
-      throw new ReceiptExtractionUnavailableError('ollama')
+      throw toAiProviderCallError('ollama', error)
     }
     if (!response.ok) {
       logAiAdapterFailure(
@@ -56,7 +55,7 @@ export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
         new Error(`HTTP ${response.status}`),
         await response.text().catch(() => undefined),
       )
-      throw new ReceiptExtractionUnavailableError('ollama')
+      throw toAiProviderCallError('ollama', { status: response.status })
     }
 
     const body = (await response.json()) as { response?: string }
