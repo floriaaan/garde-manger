@@ -72,6 +72,26 @@ test.group('Scan photos nobody can see any more', () => {
     assert.deepEqual(purged, { drafts: 1, jobs: 1, photos: 2 })
   })
 
+  test('the purge leaves alone an expired draft someone is importing', async ({ assert }) => {
+    const { deleted, storage, receipts } = setup()
+    const expired = { id: 'd_1', status: 'pending', imageKeys: ['photo'] } as unknown as ScanDraft
+    const removed: string[] = []
+    const purge = (claimed: boolean) => {
+      const drafts = {
+        listPurgeable: async () => [expired],
+        discard: async () => claimed,
+        delete: async (id: string) => void removed.push(id),
+      } as unknown as ScanDraftRepository
+      const jobs = { listFinishedBefore: async () => [] } as unknown as JobRepository
+      return new PurgeExpired(drafts, jobs, receipts, storage, clock).execute()
+    }
+
+    assert.deepEqual(await purge(false), { drafts: 0, jobs: 0, photos: 0 })
+    assert.deepEqual([...deleted, ...removed], [])
+    assert.deepEqual(await purge(true), { drafts: 1, jobs: 0, photos: 1 })
+    assert.deepEqual([...deleted, ...removed], ['photo', 'd_1'])
+  })
+
   test('hiding a failed scan keeps its photos, deleting it removes them', async ({ assert }) => {
     const { deleted, storage, receipts } = setup(['on-a-receipt'])
     const job = failedJob(['failed', 'on-a-receipt'])
@@ -83,7 +103,8 @@ test.group('Scan photos nobody can see any more', () => {
         removed.push(id)
       },
     } as unknown as JobRepository
-    const dismiss = new DismissJob(jobs, receipts, storage, clock)
+    const drafts = {} as unknown as ScanDraftRepository
+    const dismiss = new DismissJob(jobs, drafts, receipts, storage, clock)
 
     await dismiss.execute({ householdId: 'h_1', jobId: 'j_1' })
     assert.lengthOf(deleted, 0)

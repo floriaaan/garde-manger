@@ -160,7 +160,20 @@ export const auth = betterAuth({
         } else {
           // Cancels its subscription first, while the row naming it still exists.
           const deleteHousehold = await app.container.make('identity.deleteHousehold')
-          await deleteHousehold.execute({ userId: user.id })
+          const startedAt = performance.now()
+          const deleted = await deleteHousehold.execute({ userId: user.id })
+          logger.info(
+            {
+              'app.operation': 'identity.delete_household',
+              useCase: 'DeleteHousehold',
+              'event.outcome': deleted.ok ? 'success' : 'refused',
+              ...(deleted.ok ? {} : { 'error.code': deleted.error }),
+              userId: user.id,
+              householdId: household.id,
+              durationMs: Math.round(performance.now() - startedAt),
+            },
+            'identity.delete_household_completed',
+          )
         }
 
         // Cf. `household.controller.ts`'s `leave`/`removeMember` — deleting

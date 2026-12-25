@@ -42,6 +42,7 @@ export class StripeBillingAdapter implements BillingPort {
   }
 
   async cancelSubscription(subscriptionId: string): Promise<void> {
+    const startedAt = performance.now()
     try {
       const response = await fetch(
         `${STRIPE_API}/subscriptions/${encodeURIComponent(subscriptionId)}`,
@@ -54,6 +55,16 @@ export class StripeBillingAdapter implements BillingPort {
       if (!response.ok && response.status !== 404) {
         throw Object.assign(new Error(`Stripe ${response.status}`), { status: response.status })
       }
+      logger.info(
+        {
+          'app.operation': 'stripe.cancel_subscription',
+          'event.outcome': 'success',
+          'http.response.status_code': response.status,
+          subscriptionId,
+          durationMs: Math.round(performance.now() - startedAt),
+        },
+        'stripe.cancel_subscription_completed',
+      )
     } catch (error) {
       // Someone keeps being charged for nothing until this is cancelled by hand in Stripe.
       logger.error(
@@ -63,6 +74,7 @@ export class StripeBillingAdapter implements BillingPort {
           'http.response.status_code': (error as { status?: number }).status,
           err: error,
           subscriptionId,
+          durationMs: Math.round(performance.now() - startedAt),
         },
         'stripe.cancel_subscription_failed',
       )

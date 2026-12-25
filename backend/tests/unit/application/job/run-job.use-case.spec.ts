@@ -149,10 +149,7 @@ test.group('RunJob: fridge scan', () => {
   })
 
   test('a busy provider replays the whole scan while attempts remain', async ({ assert }) => {
-    const { run, saved } = setup([
-      { items: [item('Lait')] },
-      new AiProviderCallError('gemini', 'provider_busy'),
-    ])
+    const { run, saved } = setup([new AiProviderCallError('gemini', 'provider_busy')])
     const job = Job.reconstruct({ ...propsOf(fridgeJob(['a', 'b'])), attempts: 1 })
     await run.execute(job)
 

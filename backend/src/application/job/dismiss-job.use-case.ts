@@ -1,5 +1,6 @@
 import type { UseCase } from '#application/shared/use-case'
 import type { JobRepository } from '#domain/job/interfaces/job-repository.interface'
+import type { ScanDraftRepository } from '#domain/job/interfaces/scan-draft-repository.interface'
 import type { ReceiptRepository } from '#domain/receipt/interfaces/receipt-repository.interface'
 import type { StorageService } from '#domain/shared/interfaces/storage.interface'
 import type { Clock } from '#domain/shared/clock.interface'
@@ -19,6 +20,7 @@ export class DismissJob implements UseCase<
 > {
   constructor(
     private readonly jobs: JobRepository,
+    private readonly drafts: ScanDraftRepository,
     private readonly receipts: ReceiptRepository,
     private readonly storage: StorageService,
     private readonly clock: Clock,
@@ -32,6 +34,8 @@ export class DismissJob implements UseCase<
     if (!job || job.householdId !== input.householdId) return Result.err('job_not_found')
 
     if (job.status === 'queued' || (job.dismissedAt && job.status !== 'running')) {
+      // Waits for an import going on, whose receipt then keeps its photo.
+      if (job.result?.draftId) await this.drafts.discard(job.result.draftId)
       await deleteUnusedPhotos(job.input.imageKeys ?? [], this.receipts, this.storage)
       await this.jobs.delete(job.id)
     } else if (job.status !== 'running') {

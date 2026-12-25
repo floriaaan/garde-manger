@@ -22,9 +22,9 @@ export class DiscardScanDraft implements UseCase<
       return Result.err('draft_not_found')
     }
     // Claimed before its photos go: an import at the same moment keeps them for its receipt.
+    // The row stays, marked, until the purge: a run still going must find it spent.
     if (!(await this.drafts.discard(draft.id))) return Result.err('draft_not_found')
     for (const key of draft.imageKeys) await this.storage.delete(key)
-    await this.drafts.delete(draft.id)
     return Result.ok(undefined)
   }
 }

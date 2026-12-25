@@ -59,6 +59,7 @@ export default class JobProvider {
       const { DismissJob } = await import('#application/job/dismiss-job.use-case')
       return new DismissJob(
         await resolver.make('job.jobs'),
+        await resolver.make('job.scanDrafts'),
         await resolver.make('receipt.receipts'),
         await resolver.make('shared.storage'),
         await resolver.make('shared.clock'),

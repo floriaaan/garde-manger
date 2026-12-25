@@ -13,7 +13,7 @@ import type { ScanDraft } from '#domain/job/scan-draft'
 import type { ReceiptDraft } from '#domain/receipt/receipt-draft'
 import type { FridgeScanDraft, FridgeScanDraftItem } from '#domain/fridge/fridge-scan-draft'
 import { mergeScanItems } from '#domain/fridge/fridge-scan-merge'
-import { concernsEveryPhoto, MAX_ATTEMPTS } from '#domain/job/retry-policy'
+import { concernsEveryPhoto, isFatal, MAX_ATTEMPTS } from '#domain/job/retry-policy'
 import { AiQuotaExceededError } from '#domain/settings/ai-quota-exceeded.error'
 import { Result } from '#domain/shared/result'
 import type { Result as ResultType } from '#domain/shared/result'
@@ -112,7 +112,7 @@ export class RunJob {
 
     let receiptDraft: ReceiptDraft | null = null
     const fridgeItems: FridgeScanDraftItem[] = []
-    let lastError = 'extraction_failed'
+    let failure: string | null = null
     const lastAttempt = job.attempts >= MAX_ATTEMPTS
     const pending = job.pendingUnits()
 
@@ -138,15 +138,18 @@ export class RunJob {
           : await this.scanFridgeUnit(job, keys[index], lastAttempt)
 
       if (!outcome.ok) {
-        // Worth another run while some remain; the last one keeps what was read.
-        if (outcome.error === 'provider_busy' && !lastAttempt) {
+        // Worth another run, unless it would read again, and maybe lose, photos already
+        // read: the member then gets those, and can ask again for this one.
+        const nothingToLose = existing !== null || job.progress.done === 0
+        if (outcome.error === 'provider_busy' && !lastAttempt && nothingToLose) {
           job.fail(outcome.error, this.deps.clock.now())
           await this.deps.jobs.save(job)
           return
         }
         job.recordUnit(index, false)
         job.renewLease(this.deps.clock.now())
-        lastError = outcome.error
+        // One photo worth retrying is enough to retry the scan.
+        if (failure === null || isFatal(failure)) failure = outcome.error
         await this.deps.jobs.save(job)
         if (!concernsEveryPhoto(outcome.error)) continue
         // Not worth asking for the others, but the member must see they were not read.
@@ -165,7 +168,7 @@ export class RunJob {
 
     const gotSomething = receiptDraft !== null || fridgeItems.length > 0 || job.progress.done > 0
     if (!gotSomething && !existing) {
-      job.fail(lastError, this.deps.clock.now())
+      job.fail(failure ?? 'extraction_failed', this.deps.clock.now())
       await this.deps.jobs.save(job)
       return
     }

@@ -571,4 +571,22 @@ test.group('SyncShoppingList', () => {
     const reread = await items.findById('item-1')
     assert.deepEqual(reread?.updatedAt, item.createdAt)
   })
+
+  test('a host no longer allowed is not contacted, and the link says why', async ({ assert }) => {
+    const links = await linkedRepo('two_way')
+    const client = new RecordingHomeAssistantClient([])
+    const result = await new SyncShoppingList(
+      links,
+      new FakeShoppingItemRepository(),
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(false),
+    ).execute({ householdId: 'household-1' })
+
+    assert.deepEqual(result, { ok: false, error: 'host_not_allowed' })
+    assert.lengthOf(client.calls, 0)
+    const link = await links.find('household-1')
+    assert.equal(link?.lastError, 'host_not_allowed')
+  })
 })

@@ -139,6 +139,17 @@ test.group('LucidScanImportRepository', (group) => {
     assert.equal(await count('receipt'), 1)
   })
 
+  test('a draft discarded during a retry does not come back', async ({ assert }) => {
+    const storage = { delete: async () => {} } as never
+    const discarded = await new DiscardScanDraft(new LucidScanDraftRepository(), storage).execute({
+      householdId: 'h_import',
+      draftId: draft.id,
+    })
+    assert.isTrue(discarded.ok)
+    await new LucidJobRepository().saveWithDraft(doneJob(), draft)
+    assert.lengthOf(await new LucidScanDraftRepository().listPending('h_import'), 0)
+  })
+
   test('a discarded draft can no longer be imported', async ({ assert }) => {
     const drafts = new LucidScanDraftRepository()
     assert.isTrue(await drafts.discard(draft.id))
