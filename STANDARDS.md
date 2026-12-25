@@ -9,7 +9,7 @@ explicite.
 | | Standard | Comment vérifier |
 |---|---|---|
 | Q1 | Les vérifications automatiques sont au vert | `task check` |
-| Q2 | La suite mobile complète compte au moins 687 tests réussis, sans nouvel échec | `cd mobile && npx jest --ci` (mesurée, pas exigée par la CI) |
+| Q2 | Toute la suite mobile passe, sans test désactivé | `task mobile:test` (comprise dans `task mobile:check`, exigée par la CI) |
 | Q3 | L'application web s'affiche | `pnpm exec expo export --platform web` dans `mobile/`, puis `node scripts/check-web-export.mjs dist`, puis ouvrir la page |
 | Q4 | Un scan aboutit, ou échoue en disant pourquoi ; le modèle d'IA est encore maintenu | tests `job` du backend ; modèle par défaut déclaré à un seul endroit |
 | Q5 | Une sauvegarde existe et sa restauration a été essayée | `scripts/backup.sh`, puis `scripts/restore.sh` sur une copie |
