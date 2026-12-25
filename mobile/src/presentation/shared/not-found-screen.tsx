@@ -16,7 +16,7 @@ export function NotFoundScreen() {
       contentContainerStyle={[styles.page, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 32 }]}
     >
       <View style={styles.content}>
-        <Image source={require('../../../assets/mascot.png')} accessible={false} style={styles.mascot} />
+        <Image source={require('../../../assets/mascot-900.webp')} accessible={false} style={styles.mascot} />
         <Text accessibilityRole="header" style={[styles.title, { color: palette.ink }]}>{t('shared.page_not_found')}</Text>
         <Text style={[styles.description, { color: palette.creamText }]}>{t('shared.this_link_seems_to_have_gone_astray_return_to_garde')}</Text>
         <Pressable

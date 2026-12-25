@@ -12,7 +12,7 @@ export function FeatureCard({ feature, corners }: { feature: Feature; corners: C
       )}
     >
       <div className="flex items-center gap-3">
-        <img src={illustrationSrc(feature.illustration)} alt="" width={44} height={44} className="size-11 shrink-0" />
+        <img loading="lazy" src={illustrationSrc(feature.illustration)} alt="" width={44} height={44} className="size-11 shrink-0" />
         <h3 className="text-[17px] leading-snug font-extrabold tracking-tight text-ink">{feature.title}</h3>
       </div>
       <p className="mt-3 text-sm leading-relaxed text-ink-secondary">{feature.description}</p>

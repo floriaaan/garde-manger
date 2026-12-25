@@ -16,7 +16,8 @@ ENV EXPO_PUBLIC_CONNECTOR=http \
     EXPO_PUBLIC_APP_ENV=production \
     EXPO_PUBLIC_APP_BUILD=$EXPO_PUBLIC_APP_BUILD
 RUN pnpm --filter garde-manger-mobile exec expo export --platform web \
-    && node mobile/scripts/check-web-export.mjs mobile/dist
+    && node mobile/scripts/check-web-export.mjs mobile/dist \
+    && find mobile/dist -type f \( -name '*.js' -o -name '*.html' -o -name '*.css' -o -name '*.json' -o -name '*.ttf' -o -name '*.webmanifest' \) -exec gzip -9 -k {} +
 
 FROM nginx:stable-alpine
 RUN apk upgrade --no-cache

@@ -6,7 +6,7 @@ import { router } from 'expo-router'
 import { Text, XStack } from '../shared/tamagui-typed.js'
 import { useSoftPalette } from '../dashboard/soft-palette.js'
 
-const mascotIllustration = require('../../../assets/mascot.png')
+const mascotIllustration = require('../../../assets/mascot-900.webp')
 
 const TRIPLE_TAP_MS = 600
 

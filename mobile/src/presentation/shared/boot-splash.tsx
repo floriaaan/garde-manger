@@ -28,7 +28,7 @@ import { AuthBlobBackground } from '../identity/auth-blob-background.js'
 import { useSoftPalette } from '../dashboard/soft-palette.js'
 import { queryClient } from '../../application/shared/query-client.js'
 
-const mascot = require('../../../assets/mascot.png')
+const mascot = require('../../../assets/mascot-900.webp')
 
 const STALLED_MS = 6000
 

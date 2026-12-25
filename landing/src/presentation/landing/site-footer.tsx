@@ -64,6 +64,7 @@ export function SiteFooter({ content }: { content: LandingContent }) {
         }}
       >
         <img
+          loading="lazy"
           src={illustrationSrc('carrot')}
           alt=""
           width={80}
@@ -116,7 +117,7 @@ export function SiteFooter({ content }: { content: LandingContent }) {
 
         <div className="relative mx-auto mt-16 flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 text-sm text-ink/80 sm:px-10">
           <p className="flex items-center gap-2.5 font-extrabold text-ink">
-            <img src="/logo.png" alt="" width={28} height={28} className="size-7 rounded-[8px]" />
+            <img loading="lazy" src="/logo-144.webp" alt="" width={28} height={28} className="size-7 rounded-[8px]" />
             {ui.footer.credit}
           </p>
           <p>{ui.footer.illustrationCredit}</p>

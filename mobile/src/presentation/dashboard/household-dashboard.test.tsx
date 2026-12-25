@@ -51,10 +51,10 @@ test.each(['subscriber', 'free', 'self-hosted'] as const)('the header mascot fol
   await waitFor(() => expect(screen.getByText('Appartement des loulous')).toBeTruthy())
   if (plan === 'subscriber') {
     await waitFor(() => expect(screen.getByTestId('dashboard-subscriber-badge')).toBeTruthy())
-    expect(screen.getByLabelText('Abonnement actif').props.source).toEqual(require('../../../assets/mascot-gold.png'))
+    expect(screen.getByLabelText('Abonnement actif').props.source).toEqual(require('../../../assets/mascot-gold-900.webp'))
     expect(screen.queryByTestId('dashboard-mascot')).toBeNull()
   } else {
-    expect(screen.getByTestId('dashboard-mascot').props.source).toEqual(require('../../../assets/mascot.png'))
+    expect(screen.getByTestId('dashboard-mascot').props.source).toEqual(require('../../../assets/mascot-900.webp'))
     expect(screen.queryByTestId('dashboard-subscriber-badge')).toBeNull()
   }
 })

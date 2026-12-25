@@ -11,7 +11,7 @@ export function NotFoundPage() {
     <div className="flex min-h-dvh flex-col bg-cream">
       <header className="mx-auto w-full max-w-7xl px-6 py-6 sm:px-8">
         <a href={home} className="inline-flex min-h-12 items-center gap-3 rounded-full font-extrabold text-ink">
-          <img src="/logo.png" alt="" width={36} height={36} className="rounded-[10px]" />
+          <img src="/logo-144.webp" alt="" width={36} height={36} className="rounded-[10px]" />
           Garde-manger
         </a>
       </header>

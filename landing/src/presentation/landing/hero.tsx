@@ -125,6 +125,7 @@ export function Hero({ content }: { content: LandingContent }) {
           <PhoneMockup screenshot={hero.screenshots[0]} className="relative z-10" />
           {hero.screenshots[1] && (
             <PhoneMockup
+              loading="lazy"
               screenshot={hero.screenshots[1]}
               className="-ml-8 hidden translate-y-10 rotate-[6deg] sm:block"
             />
