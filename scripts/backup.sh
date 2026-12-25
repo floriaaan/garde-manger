@@ -20,6 +20,8 @@ fail() { echo "Backup failed: $1" >&2; exit 1; }
 
 mkdir -p "$partial"
 trap 'rm -rf "$partial"' EXIT
+# Some shells skip the line above when interrupted, unless told to exit.
+trap 'exit 130' INT TERM
 
 echo "Database..."
 compose exec -T db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$partial/database.dump" \
@@ -55,7 +57,8 @@ mv "$partial" "$folder/$name"
 echo "Saved in $folder/$name ($(du -sh "$folder/$name" | cut -f1))"
 
 if [ "$keep" -gt 0 ]; then
-  find "$folder" -maxdepth 1 -type d -name 'garde-manger-????????-??????' | sort -r | tail -n "+$((keep + 1))" |
+  # The slash follows a folder that is a link to another disk.
+  find "$folder/" -maxdepth 1 -type d -name 'garde-manger-????????-??????' | sort -r | tail -n "+$((keep + 1))" |
     while read -r old; do
       rm -rf "$old"
       echo "Removed the older $old"

@@ -26,10 +26,14 @@ fi
 
 database=$(compose exec -T db printenv POSTGRES_DB)
 abandon() {
-  echo "drop database if exists \"${database}_restoring_$stamp\"" | sql
+  trap - INT TERM
+  echo "drop database if exists \"${database}_restoring_$stamp\" with (force)" | sql || true
+  compose run --rm --no-deps -T --entrypoint rm backend -rf "/app/data/restoring-$stamp" || true
   fail "$1; the app still runs on its current data"
 }
 
+# Interrupted while loading: the app never stopped, only the copy is unfinished.
+trap 'abandon "interrupted"' INT TERM
 echo "Database, next to the current one..."
 echo "create database \"${database}_restoring_$stamp\"" | sql
 compose exec -T db sh -c 'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d "'"${database}_restoring_$stamp"'"' \
@@ -53,12 +57,16 @@ SQL
 in_data() { compose run --rm --no-deps -T --entrypoint sh backend -c "cd /app/data && $1"; }
 
 # From here the app is stopped: whatever happens, it must run again on data that go together.
+# What was done is read from the names themselves: an interruption can come between a step
+# and any note of it.
 undo() {
-  trap - EXIT INT TERM
+  trap - EXIT
+  trap '' INT TERM
   echo "The switch failed, going back to the previous data..." >&2
   back=1
   in_data "if [ -d storage-before-$stamp ]; then mkdir -p restoring-$stamp && { [ ! -d storage ] || mv storage restoring-$stamp/storage; } && mv storage-before-$stamp storage; fi" || back=
-  if [ -n "$database_switched" ]; then
+  switched=$(echo "select count(*) from pg_database where datname = '${database}_before_$stamp'" | sql) || back=
+  if [ "$switched" = 1 ]; then
     swap_databases "${database}_before_$stamp" "${database}_restoring_$stamp" || back=
   fi
   [ -n "$back" ] || fail "and the previous data could not be put back. The app is stopped. The database is ${database} or ${database}_before_$stamp, the photos are in storage or storage-before-$stamp (volume \"storage\")"
@@ -67,13 +75,12 @@ undo() {
 }
 
 echo "Switching..."
-database_switched=
-trap undo EXIT INT TERM
+trap undo EXIT
+trap 'exit 130' INT TERM
 compose stop backend
 # Another client may reconnect between the two steps: worth a second try.
 swap_databases "${database}_restoring_$stamp" "${database}_before_$stamp" ||
   { sleep 2; swap_databases "${database}_restoring_$stamp" "${database}_before_$stamp"; }
-database_switched=1
 in_data "{ [ ! -d storage ] || mv storage storage-before-$stamp; } && mv restoring-$stamp/storage storage && { rmdir restoring-$stamp || true; }"
 trap - EXIT INT TERM
 compose up -d backend || echo "The data is restored, but the app did not start: see docker compose logs backend" >&2
