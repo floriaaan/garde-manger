@@ -23,6 +23,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Receipt scans: a retry after a storage error reads the photo again instead of producing an empty receipt.
 - AI task queue: an update lets a running task finish, an interrupted one starts again within three minutes instead of ten, and one that keeps crashing the server is given up.
 - Importing a scan writes the receipt, its products and the spent draft together or not at all: two taps, or two members at once, no longer fill the fridge twice.
+- Photos are deleted with the failed or dismissed scan they belong to, and with a deleted household. A photo shown by a receipt is never removed.
 
 ## [1.1.0]
 

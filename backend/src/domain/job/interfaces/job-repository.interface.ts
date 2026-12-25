@@ -17,5 +17,5 @@ export interface JobRepository {
   releaseExpiredLeases(before: Date, now: Date): Promise<{ requeued: number; failed: number }>
   delete(id: string): Promise<void>
   countQueued(): Promise<number>
-  deleteFinishedBefore(before: Date): Promise<number>
+  listFinishedBefore(before: Date): Promise<Job[]>
 }

@@ -20,6 +20,11 @@ export class LucidReceiptRepository implements ReceiptRepository {
     return rows.map(toDomain)
   }
 
+  async findUsedImageKeys(keys: string[]): Promise<Set<string>> {
+    const rows = await ReceiptModel.query().whereIn('image_key', keys).select('image_key')
+    return new Set(rows.flatMap((row) => (row.imageKey ? [row.imageKey] : [])))
+  }
+
   async save(receipt: Receipt): Promise<void> {
     await ReceiptModel.updateOrCreate(
       { id: receipt.id },

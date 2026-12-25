@@ -170,7 +170,10 @@ export const auth = betterAuth({
           await app.container.make('shared.clock'),
         ).execute({ userId: user.id })
         // Revoke/cancel before the solo household cascade removes its billing row.
-        if (household.ownerId === user.id) await households.delete(household.id)
+        if (household.ownerId === user.id) {
+          const deleteHousehold = await app.container.make('identity.deleteHousehold')
+          await deleteHousehold.execute({ userId: user.id })
+        }
       },
     },
   },

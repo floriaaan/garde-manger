@@ -110,3 +110,20 @@ test('solo owner deletion cancels Stripe before its entitlement row is removed b
     billing.cancelSubscription = originalCancel
   }
 })
+
+test('deleting a household, alone or with the account, deletes its photos', async ({
+  client,
+  assert,
+}) => {
+  const storage = await app.container.make('shared.storage')
+  for (const withAccount of [false, true]) {
+    const cookie = await signUp(client, `photos-${withAccount}@example.com`, 'Photos')
+    const created = await client.post('/api/households').headers({ cookie }).json({ name: 'Foyer' })
+    const key = `scan/${created.body().household.id}/job/0`
+    await storage.save(key, Buffer.from('photo'), 'image/jpeg')
+
+    if (withAccount) await deleteAccount(client, cookie)
+    else await client.delete('/api/households/mine').headers({ cookie })
+    assert.isNull(await storage.read(key))
+  }
+})

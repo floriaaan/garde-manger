@@ -59,6 +59,7 @@ export default class JobProvider {
       const { DismissJob } = await import('#application/job/dismiss-job.use-case')
       return new DismissJob(
         await resolver.make('job.jobs'),
+        await resolver.make('receipt.receipts'),
         await resolver.make('shared.storage'),
         await resolver.make('shared.clock'),
       )
@@ -160,7 +161,13 @@ export default class JobProvider {
       unitTimeoutMs,
       draftTtlHours: env.get('SCAN_DRAFT_TTL_HOURS', 48),
     })
-    const purge = new PurgeExpired(drafts, jobs, storage, clock)
+    const purge = new PurgeExpired(
+      drafts,
+      jobs,
+      await container.make('receipt.receipts'),
+      storage,
+      clock,
+    )
 
     const notifyJobFinished = new NotifyJobFinished(pushTokens, pushSender)
 
@@ -205,7 +212,20 @@ export default class JobProvider {
             )
           },
         ),
-      purge: () => purge.execute(),
+      purge: async () => {
+        const startedAt = performance.now()
+        const purged = await purge.execute()
+        logger.info(
+          {
+            'app.operation': 'job.purge',
+            useCase: 'PurgeExpired',
+            'event.outcome': 'success',
+            ...purged,
+            durationMs: Math.round(performance.now() - startedAt),
+          },
+          'expired scans purged',
+        )
+      },
       clock,
       maxConcurrency: env.get('JOB_MAX_CONCURRENCY', 2),
       // Renewed after each photo, so it only has to outlast one AI call.

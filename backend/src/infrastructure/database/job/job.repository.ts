@@ -170,12 +170,11 @@ export class LucidJobRepository implements JobRepository {
     return Number(row?.total ?? 0)
   }
 
-  async deleteFinishedBefore(before: Date): Promise<number> {
-    const deleted = await db
+  async listFinishedBefore(before: Date): Promise<Job[]> {
+    const rows = await db
       .from('ai_job')
       .whereIn('status', ['succeeded', 'failed'])
       .where('finished_at', '<', before)
-      .delete()
-    return Number(deleted)
+    return rows.map((row) => toDomain(row as JobRow))
   }
 }
