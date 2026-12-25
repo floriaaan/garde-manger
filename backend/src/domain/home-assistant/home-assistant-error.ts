@@ -1,2 +1,2 @@
 export type HomeAssistantError =
-  'unreachable' | 'unauthorized' | 'entity_not_found' | 'unexpected_response'
+  'unreachable' | 'host_not_allowed' | 'unauthorized' | 'entity_not_found' | 'unexpected_response'

@@ -8,16 +8,15 @@ import type { AiAccess } from '#domain/settings/ai-access'
 import type { AiProvider } from '#domain/settings/ai-provider.vo'
 import { parseAllowedProviders } from '#domain/settings/ai-provider.vo'
 import type { Clock } from '#domain/shared/clock.interface'
+import { GEMINI_MODEL } from './gemini-model.js'
 
 /**
- * The fixed model each cloud provider's adapters use — kept in sync by hand
- * with the `model:` literal in `gemini-receipt-extraction.adapter.ts`,
- * `gemini-recipe-generation.adapter.ts`, `openai-receipt-extraction.adapter.ts`
- * and `openai-recipe-generation.adapter.ts`. Ollama has no fixed model: its
+ * The fixed model each cloud provider's adapters use. OpenAI's is kept in sync
+ * by hand with the `model:` literal in the `openai-*.adapter.ts` files. Ollama has no fixed model: its
  * name comes from `OLLAMA_VISION_MODEL`/`OLLAMA_TEXT_MODEL` below.
  */
 const CLOUD_MODELS: Record<'gemini' | 'openai', { vision: string; text: string }> = {
-  gemini: { vision: 'gemini-2.5-flash', text: 'gemini-2.5-flash' },
+  gemini: { vision: GEMINI_MODEL, text: GEMINI_MODEL },
   openai: { vision: 'gpt-4o-mini', text: 'gpt-4o-mini' },
 }
 

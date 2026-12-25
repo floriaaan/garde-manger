@@ -35,7 +35,7 @@ export function AiSetupGuideCard({ palette }: { palette: SoftPalette }) {
   )
 }
 
-const mascotGold = require('../../../assets/mascot-gold.png')
+const mascotGold = require('../../../assets/mascot-gold-900.webp')
 
 const PAYWALL_BENEFITS = () => [t('settings.receipt_and_fridge_scanning'), t('settings.generated_recipes'), t('settings.shared_with_the_entire_household')]
 

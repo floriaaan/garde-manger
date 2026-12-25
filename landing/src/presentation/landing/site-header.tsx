@@ -15,7 +15,7 @@ export function SiteHeader({ content, localeHrefs }: { content: LandingContent; 
     <header className="absolute inset-x-0 top-0 z-20">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-5 sm:px-8">
         <a href={home} aria-label="Garde-manger" className="flex items-center gap-2.5 rounded-full font-extrabold text-ink">
-          <img src="/logo.png" alt="" width={36} height={36} className="size-9 rounded-[10px]" />
+          <img src="/logo-144.webp" alt="" width={36} height={36} className="size-9 rounded-[10px]" />
           <span className="hidden text-lg tracking-tight sm:inline">Garde-manger</span>
         </a>
         <nav aria-label={locale === 'en' ? 'Main navigation' : 'Principale'} className="hidden md:block">

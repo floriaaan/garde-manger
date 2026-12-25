@@ -28,4 +28,8 @@ test.group('InstanceUrl', () => {
   test('rejects a fragment', ({ assert }) => {
     assert.isFalse(InstanceUrl.create('http://homeassistant.local#foo').ok)
   })
+
+  test('rejects a query string, which would swallow the request path', ({ assert }) => {
+    assert.isFalse(InstanceUrl.create('http://homeassistant.local/?a=').ok)
+  })
 })

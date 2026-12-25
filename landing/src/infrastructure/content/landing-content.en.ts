@@ -15,11 +15,11 @@ export const landingContentEn: LandingContent = {
       'Garde-manger tracks the whole household’s fridge, warns before dates pass, and suggests what to cook with what’s left. Available on the web and on Android through Google Play; iOS is available in beta through TestFlight.',
     screenshots: [
       {
-        src: '/screenshots/accueil.jpg',
+        src: '/screenshots/accueil.webp',
         alt: 'Garde-manger home screen: 5 products to cook first, this week’s counters and the list of items to use soonest.',
       },
       {
-        src: '/screenshots/recettes.jpg',
+        src: '/screenshots/recettes.webp',
         alt: 'Recipes screen: a chicken-and-spinach skillet suggested for tonight, with 2 of 3 ingredients already at home.',
       },
     ],

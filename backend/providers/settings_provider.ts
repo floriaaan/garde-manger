@@ -149,8 +149,14 @@ export default class SettingsProvider {
       const aiSettingsProvider = await this.app.container.make('settings.aiSettingsProvider')
       const quota = await this.app.container.make('settings.aiQuota')
       const clock = await this.app.container.make('shared.clock')
-      return (householdId: string | null) =>
-        resolveReceiptExtractionAdapter(aiSettingsProvider, quota, clock, householdId)
+      return (householdId: string | null, usageAlreadyRecorded = false) =>
+        resolveReceiptExtractionAdapter(
+          aiSettingsProvider,
+          quota,
+          clock,
+          householdId,
+          usageAlreadyRecorded,
+        )
     })
 
     this.app.container.singleton('settings.resolveRecipeGenerationPort', async () => {
@@ -159,8 +165,14 @@ export default class SettingsProvider {
       const aiSettingsProvider = await this.app.container.make('settings.aiSettingsProvider')
       const quota = await this.app.container.make('settings.aiQuota')
       const clock = await this.app.container.make('shared.clock')
-      return (householdId: string | null) =>
-        resolveRecipeGenerationAdapter(aiSettingsProvider, quota, clock, householdId)
+      return (householdId: string | null, usageAlreadyRecorded = false) =>
+        resolveRecipeGenerationAdapter(
+          aiSettingsProvider,
+          quota,
+          clock,
+          householdId,
+          usageAlreadyRecorded,
+        )
     })
 
     this.app.container.singleton('settings.resolveFridgeScanExtractionPort', async () => {
@@ -200,9 +212,11 @@ declare module '@adonisjs/core/types' {
     'settings.aiQuota': AiQuotaPort
     'settings.resolveReceiptExtractionPort': (
       householdId: string | null,
+      usageAlreadyRecorded?: boolean,
     ) => Promise<ReceiptExtractionPort>
     'settings.resolveRecipeGenerationPort': (
       householdId: string | null,
+      usageAlreadyRecorded?: boolean,
     ) => Promise<RecipeGenerationPort>
     'settings.resolveFridgeScanExtractionPort': (
       householdId: string | null,

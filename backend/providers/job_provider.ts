@@ -12,6 +12,7 @@ import type { EnqueueJob } from '#application/job/enqueue-job.use-case'
 import type { ApplicationService } from '@adonisjs/core/types'
 import type { JobRepository } from '#domain/job/interfaces/job-repository.interface'
 import type { ScanDraftRepository } from '#domain/job/interfaces/scan-draft-repository.interface'
+import type { ScanImportRepository } from '#domain/job/interfaces/scan-import-repository.interface'
 import type { JobRunner } from '#infrastructure/job/job-runner'
 
 /**
@@ -32,10 +33,7 @@ export default class JobProvider {
 
     this.app.container.bind('job.finalizeScanDraft', async (resolver) => {
       const { FinalizeScanDraft } = await import('#application/job/finalize-scan-draft.use-case')
-      return new FinalizeScanDraft(
-        await resolver.make('job.scanDrafts'),
-        await resolver.make('shared.storage'),
-      )
+      return new FinalizeScanDraft(await resolver.make('shared.storage'))
     })
 
     this.app.container.bind('job.listJobs', async (resolver) => {
@@ -50,13 +48,19 @@ export default class JobProvider {
 
     this.app.container.bind('job.retryJob', async (resolver) => {
       const { RetryJob } = await import('#application/job/retry-job.use-case')
-      return new RetryJob(await resolver.make('job.jobs'), await resolver.make('shared.clock'))
+      return new RetryJob(
+        await resolver.make('job.jobs'),
+        await resolver.make('job.scanDrafts'),
+        await resolver.make('shared.clock'),
+      )
     })
 
     this.app.container.bind('job.dismissJob', async (resolver) => {
       const { DismissJob } = await import('#application/job/dismiss-job.use-case')
       return new DismissJob(
         await resolver.make('job.jobs'),
+        await resolver.make('job.scanDrafts'),
+        await resolver.make('receipt.receipts'),
         await resolver.make('shared.storage'),
         await resolver.make('shared.clock'),
       )
@@ -100,6 +104,12 @@ export default class JobProvider {
         await import('#infrastructure/database/job/scan-draft.repository')
       return new LucidScanDraftRepository()
     })
+
+    this.app.container.singleton('job.scanImports', async () => {
+      const { LucidScanImportRepository } =
+        await import('#infrastructure/database/job/scan-import.repository')
+      return new LucidScanImportRepository()
+    })
   }
 
   async ready() {
@@ -135,6 +145,7 @@ export default class JobProvider {
     const { JobRunner } = await import('#infrastructure/job/job-runner')
     const { logContext } = await import('#infrastructure/shared/log-context')
 
+    const unitTimeoutMs = env.get('JOB_UNIT_TIMEOUT_MS', 120_000)
     const runJob = new RunJob({
       jobs,
       drafts,
@@ -146,10 +157,18 @@ export default class JobProvider {
       resolveReceiptExtraction,
       resolveFridgeScanExtraction,
       resolveRecipeGeneration,
-      unitTimeoutMs: env.get('JOB_UNIT_TIMEOUT_MS', 120_000),
+      reportFailure: (error, attributes) =>
+        logger.warn({ 'event.outcome': 'failure', ...attributes, err: error }, 'job unit failed'),
+      unitTimeoutMs,
       draftTtlHours: env.get('SCAN_DRAFT_TTL_HOURS', 48),
     })
-    const purge = new PurgeExpired(drafts, jobs, storage, clock)
+    const purge = new PurgeExpired(
+      drafts,
+      jobs,
+      await container.make('receipt.receipts'),
+      storage,
+      clock,
+    )
 
     const notifyJobFinished = new NotifyJobFinished(pushTokens, pushSender)
 
@@ -194,9 +213,29 @@ export default class JobProvider {
             )
           },
         ),
-      purge: () => purge.execute(),
+      purge: async () => {
+        const startedAt = performance.now()
+        const purged = await purge.execute()
+        logger.info(
+          {
+            'app.operation': 'job.purge',
+            useCase: 'PurgeExpired',
+            'event.outcome': 'success',
+            ...purged,
+            durationMs: Math.round(performance.now() - startedAt),
+          },
+          'expired scans purged',
+        )
+      },
       clock,
       maxConcurrency: env.get('JOB_MAX_CONCURRENCY', 2),
+      // Renewed after each photo, so it only has to outlast one AI call.
+      leaseMs: unitTimeoutMs + 60_000,
+      onLeasesReleased: (count) =>
+        logger.warn(
+          { 'app.operation': 'job.release_leases', 'event.outcome': 'success', ...count },
+          'interrupted jobs released',
+        ),
       onError: (error, message, attributes) =>
         logger.error(
           {
@@ -231,5 +270,6 @@ declare module '@adonisjs/core/types' {
     'job.enqueueJob': EnqueueJob
     'job.jobs': JobRepository
     'job.scanDrafts': ScanDraftRepository
+    'job.scanImports': ScanImportRepository
   }
 }

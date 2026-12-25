@@ -35,7 +35,15 @@ export class InstanceUrl extends ValueObject<InstanceUrlProps> {
       })
     }
 
-    const normalized = parsed.origin + parsed.pathname.replace(/\/+$/, '') + parsed.search
+    // Request paths are appended to this value: a query string would swallow them.
+    if (parsed.search) {
+      return Result.err({
+        field: 'instanceUrl',
+        message: "L'adresse ne doit pas contenir de paramètres.",
+      })
+    }
+
+    const normalized = parsed.origin + parsed.pathname.replace(/\/+$/, '')
     return Result.ok(new InstanceUrl({ value: normalized }))
   }
 

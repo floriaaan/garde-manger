@@ -44,6 +44,7 @@ export class LucidShoppingItemRepository implements ShoppingItemRepository {
         source: item.source.value,
         haUid: item.haUid,
         haSyncedAt: item.haSyncedAt ? DateTime.fromJSDate(item.haSyncedAt) : null,
+        updatedAt: DateTime.fromJSDate(item.updatedAt),
       },
       { client: this.client },
     )
@@ -60,6 +61,25 @@ export class LucidShoppingItemRepository implements ShoppingItemRepository {
         quantity: item.quantity.amount,
         unit: item.quantity.unit,
         checked: item.checked,
+        updated_at: item.updatedAt,
+      })
+      .returning('id')
+    return rows.length > 0
+  }
+
+  async saveSynced(item: ShoppingItem, readAt: Date): Promise<boolean> {
+    const rows = await (this.client ?? db)
+      .from('shopping_item')
+      .where('id', item.id)
+      .where('household_id', item.householdId)
+      .where('updated_at', readAt)
+      .update({
+        name: item.name,
+        quantity: item.quantity.amount,
+        unit: item.quantity.unit,
+        checked: item.checked,
+        ha_uid: item.haUid,
+        ha_synced_at: item.haSyncedAt,
         updated_at: item.updatedAt,
       })
       .returning('id')

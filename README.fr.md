@@ -47,6 +47,8 @@ services:
     # Fige une version de la page Releases (ex. 1.0.0) dès qu’il y en a une ; main suit le développement
     image: ghcr.io/floriaaan/garde-manger-backend:${GARDE_MANGER_VERSION:-main}
     restart: unless-stopped
+    # Laisse une tâche IA en cours se terminer avant un redémarrage.
+    stop_grace_period: 40s
     depends_on:
       db:
         condition: service_healthy
@@ -87,7 +89,7 @@ BETTER_AUTH_SECRET=$(openssl rand -base64 32)
 ENCRYPTION_KEY=$(openssl rand -base64 32)
 APP_URL=http://$IP:3333
 NETWORK_URL=http://$IP:3333
-# exp:// = Expo Go, gardemanger:// = l’app installée
+# gardemanger:// = l’app installée, exp:// = Expo Go (retire-le si personne ne l’utilise)
 CORS_ORIGIN=exp://,gardemanger://
 # IA : scan de tickets et du frigo + recettes. Renseigne au moins un fournisseur (voir Configuration).
 AI_PROVIDER=gemini
@@ -218,6 +220,8 @@ garde-manger.example.com {
 
 Ajoute `caddy_data:` au bloc `volumes:`, puis mets `APP_URL` et `NETWORK_URL` à `https://garde-manger.example.com` dans le `.env`, et `EXPO_PUBLIC_API_URL` dans l’app.
 
+Avec un autre proxy (nginx, NPMplus…), autorise des requêtes d’au moins 52 Mo : un scan du frigo peut contenir cinq photos de 10 Mo.
+
 Sur iOS, le HTTPS n’est pas optionnel dès que le serveur sort du réseau local : App
 Transport Security (ATS) bloque toute requête HTTP simple, sauf vers une adresse du
 réseau local (`NSAllowsLocalNetworking` dans `mobile/app.json`). Un serveur auto-hébergé
@@ -241,12 +245,24 @@ Les données vivent dans deux volumes Docker : `pgdata` (la base) et `storage` (
 Les migrations s’exécutent automatiquement et ne se défont pas : sauvegarde d’abord, puis passe à une version taguée listée dans le [changelog](CHANGELOG.md) (page [Releases](https://github.com/floriaaan/garde-manger/releases)) :
 
 ```bash
-docker compose exec -T db pg_dump -U garde_manger garde_manger > garde-manger-$(date +%F).sql
+scripts/backup.sh
 # mets GARDE_MANGER_VERSION=X.Y.Z dans .env, puis :
 docker compose pull && docker compose up -d
 ```
 
-Revenir en arrière, c’est restaurer ce dump sur la version précédente : garde le fichier tant que tout n’est pas validé. Sauvegarde aussi le volume `storage` si tu tiens aux photos.
+Revenir en arrière, c’est remettre la version précédente, puis `scripts/restore.sh backups/<dossier>` : garde la sauvegarde tant que tout n’est pas validé.
+
+### Sauvegarder
+
+[`scripts/backup.sh`](scripts/backup.sh) enregistre la base et les photos, vérifie la copie et garde les 14 dernières. Copie le dossier `scripts` à côté de ton `compose.yml`, puis lance la sauvegarde chaque nuit avec cron :
+
+```cron
+0 3 * * * cd /chemin/vers/garde-manger && scripts/backup.sh /mnt/sauvegardes
+```
+
+- Mets le dossier sur un autre disque ou une autre machine : une sauvegarde à côté des données disparaît avec elles.
+- Garde une copie de `.env` en lieu sûr. Il n’est pas dans la sauvegarde, et sans son `ENCRYPTION_KEY` les jetons Home Assistant enregistrés sont perdus.
+- Essaie [`scripts/restore.sh`](scripts/restore.sh) une fois avant d’en avoir besoin. Il renomme les données en place au lieu de les supprimer, et dit comment.
 
 ## Développer
 

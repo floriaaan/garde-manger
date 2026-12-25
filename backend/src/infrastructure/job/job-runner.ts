@@ -11,7 +11,6 @@ import type { Job } from '#domain/job/job.aggregate'
 import type { Clock } from '#domain/shared/clock.interface'
 
 const TICK_MS = 1_000
-const LEASE_MS = 10 * 60_000
 const PURGE_EVERY_MS = 60 * 60_000
 const STOP_GRACE_MS = 30_000
 
@@ -21,6 +20,9 @@ export interface JobRunnerDeps {
   purge: () => Promise<void>
   clock: Clock
   maxConcurrency: number
+  /** A running job silent for longer than this belonged to a worker that died. */
+  leaseMs: number
+  onLeasesReleased: (count: { requeued: number; failed: number }) => void
   onError: (error: unknown, message: string, attributes?: Record<string, unknown>) => void
 }
 
@@ -51,10 +53,7 @@ export class JobRunner {
   }
 
   async start(): Promise<void> {
-    await this.deps.jobs.requeueExpiredLeases(
-      new Date(this.deps.clock.now().getTime() - LEASE_MS),
-      this.deps.clock.now(),
-    )
+    await this.releaseExpiredLeases()
     this.timer = setInterval(() => void this.tick(), TICK_MS)
   }
 
@@ -72,7 +71,7 @@ export class JobRunner {
     this.ticking = true
     try {
       const now = this.deps.clock.now()
-      await this.deps.jobs.requeueExpiredLeases(new Date(now.getTime() - LEASE_MS), now)
+      await this.releaseExpiredLeases()
       if (now.getTime() - this.lastPurge > PURGE_EVERY_MS) {
         this.lastPurge = now.getTime()
         await this.deps.purge()
@@ -88,6 +87,15 @@ export class JobRunner {
     } finally {
       this.ticking = false
     }
+  }
+
+  private async releaseExpiredLeases(): Promise<void> {
+    const now = this.deps.clock.now()
+    const { requeued, failed } = await this.deps.jobs.releaseExpiredLeases(
+      new Date(now.getTime() - this.deps.leaseMs),
+      now,
+    )
+    if (requeued + failed > 0) this.deps.onLeasesReleased({ requeued, failed })
   }
 
   private async runOne(job: Job): Promise<void> {

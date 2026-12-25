@@ -4,6 +4,7 @@ import type { JobRepository } from '#domain/job/interfaces/job-repository.interf
 import type { StorageService } from '#domain/shared/interfaces/storage.interface'
 import type { IdGenerator } from '#domain/shared/id-generator.interface'
 import type { Clock } from '#domain/shared/clock.interface'
+import { scanPhotoKey } from '#domain/job/scan-photo'
 import { Job } from '#domain/job/job.aggregate'
 import type { JobKind } from '#domain/job/job.aggregate'
 
@@ -32,7 +33,7 @@ export class EnqueueJob implements UseCase<EnqueueJobInput, Job> {
 
     const imageKeys: string[] = []
     for (const [index, image] of images.entries()) {
-      const key = `scan/${input.householdId}/${id}/${index}`
+      const key = scanPhotoKey(input.householdId, id, index)
       await this.storage.save(key, image.buffer, image.contentType)
       imageKeys.push(key)
     }

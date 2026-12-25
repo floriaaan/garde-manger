@@ -1,5 +1,6 @@
 /**
- * A screen that lists shared household state must have an `isError` branch.
+ * A screen that lists shared household state must have an error branch: `isError`,
+ * or `isLoadingError` when it keeps showing cached rows after a failed refresh.
  *
  * This is a source-shape guard, not a behavioural test, and it exists because
  * the same defect shipped four times independently: `ListEmptyComponent`
@@ -31,9 +32,9 @@ const SHARED_STATE_LIST_SCREENS = [
   'shopping-list/shopping-list-screen.tsx',
 ]
 
-test.each(SHARED_STATE_LIST_SCREENS)('%s reads isError on the state it lists', (relativePath) => {
+test.each(SHARED_STATE_LIST_SCREENS)('%s reads the error of the state it lists', (relativePath) => {
   const source = readFileSync(join(__dirname, '..', relativePath), 'utf8')
 
   expect(source).toMatch(/\buse[A-Za-z]*Query\(/)
-  expect(source).toMatch(/\.isError\b/)
+  expect(source).toMatch(/\.is(Loading)?Error\b/)
 })

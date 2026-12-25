@@ -19,7 +19,9 @@ const bodyParserConfig = defineConfig({
   },
 
   multipart: {
-    autoProcess: true,
+    // The parser runs before the session is known: uploads are read by the scan
+    // routes themselves (`read-scan-upload.ts`), everything else ignores them.
+    autoProcess: false,
     convertEmptyStringsToNull: true,
     processManually: [],
     limit: '20mb',

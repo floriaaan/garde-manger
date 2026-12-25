@@ -146,9 +146,9 @@ export default await Env.create(new URL('../', import.meta.url), {
   TELEMETRY_RATE_LIMIT_PER_MINUTE: Env.schema.number.optional(),
 
   // Home Assistant SSRF allowlist (cf. docs/adr/0013) — comma-separated
-  // `host` or `host:port`. Empty/unset = allow all (the default: HA is
-  // almost always on a private LAN address, which the usual "block private
-  // ranges" SSRF mitigation would itself block).
+  // `host` or `host:port`. Self-hosted: the only hosts reachable, unset = all
+  // (HA is almost always on a private LAN address). Hosted: public hosts are
+  // reachable, and the list names the private ones to open.
   HOME_ASSISTANT_ALLOWED_HOSTS: Env.schema.string.optional(),
 
   // GET /api/public/stats (instance-wide counts for the landing page).

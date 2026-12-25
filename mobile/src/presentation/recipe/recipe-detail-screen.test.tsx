@@ -10,9 +10,9 @@ jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
 }))
 
-function renderRecipe(recipeId: string, connector = new FakeFridgeConnector()) {
+async function renderRecipe(recipeId: string, connector = new FakeFridgeConnector()) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  await render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ConnectorProvider connector={connector}>
@@ -25,7 +25,7 @@ function renderRecipe(recipeId: string, connector = new FakeFridgeConnector()) {
 }
 
 test('shows the recipe with its numbered steps', async () => {
-  renderRecipe('fake-recipe-1')
+  await renderRecipe('fake-recipe-1')
 
   await waitFor(() => expect(screen.getByText('Poêlée poulet-épinards')).toBeTruthy())
   expect(screen.getByText('Faire revenir le poulet coupé en dés 8 min.')).toBeTruthy()
@@ -44,7 +44,7 @@ test('separates what the foyer already owns from what it has to buy', async () =
     expect(jobs.find((j) => j.id === enqueued.value.id)?.status).toBe('succeeded')
   })
   const [generated] = await connector.getRecipes()
-  renderRecipe(generated.id, connector)
+  await renderRecipe(generated.id, connector)
 
   await waitFor(() => expect(screen.getByTestId('recipe-owned')).toBeTruthy())
   expect(screen.queryByTestId('recipe-missing')).toBeNull()
@@ -57,7 +57,7 @@ test('the split agrees with the count the list card printed, on a recipe the bac
   // put all three under "À prévoir" while the list card said "2 sur 3 chez
   // toi", so the app offered to buy back the spinach it had just said you own.
   const connector = new FakeFridgeConnector()
-  renderRecipe('fake-recipe-1', connector)
+  await renderRecipe('fake-recipe-1', connector)
 
   await waitFor(() => expect(screen.getByTestId('recipe-owned')).toBeTruthy())
   expect(screen.getByText('Estimé d’après les noms de tes produits.')).toBeTruthy()
@@ -69,16 +69,16 @@ test('only the ingredients the foyer lacks are pushed onto the shopping list', a
   // The shopping list fixture already names some of these, so the assertion is
   // on what this tap *adds*, not on what the list ends up holding.
   const before = (await connector.getShoppingItems()).length
-  renderRecipe('fake-recipe-1', connector)
+  await renderRecipe('fake-recipe-1', connector)
 
   await waitFor(() => expect(screen.getByTestId('recipe-owned')).toBeTruthy())
 
-  fireEvent.press(screen.getByTestId('recipe-add-missing'))
+  await fireEvent.press(screen.getByTestId('recipe-add-missing'))
   await screen.findByText('Courses à ajouter')
   expect(await connector.getShoppingItems()).toHaveLength(before)
   const add = await screen.findByRole('button', { name: 'Ajouter à la liste' })
   await waitFor(() => expect(add).toBeEnabled())
-  fireEvent.press(add)
+  await fireEvent.press(add)
 
   await waitFor(async () => {
     const items = await connector.getShoppingItems()
@@ -96,7 +96,7 @@ test.each([
 ])('reopening a plan deducts $addedElsewhere g from an edited quantity of $edited', async ({
   edited, addedElsewhere, remaining, revised,
 }) => {
-  const connector = renderRecipe('fake-recipe-1')
+  const connector = await renderRecipe('fake-recipe-1')
   const accordion = await screen.findByTestId('recipe-add-missing')
   await fireEvent.press(accordion)
   await fireEvent.press(await screen.findByRole('button', { name: 'Modifier Filet de poulet, 300 g' }))
@@ -130,7 +130,7 @@ test.each([
 })
 
 test('a renamed ingredient follows the replacement when shopping changes', async () => {
-  const connector = renderRecipe('fake-recipe-1')
+  const connector = await renderRecipe('fake-recipe-1')
   const accordion = await screen.findByTestId('recipe-add-missing')
   await fireEvent.press(accordion)
   await fireEvent.press(await screen.findByRole('button', { name: 'Modifier Filet de poulet, 300 g' }))
@@ -161,7 +161,7 @@ test('two substitutions share the quantity already on the shopping list', async 
     name: 'Tofu', quantity: { amount: 100, unit: 'g' }, source: 'manual',
   })
   expect(existing.ok).toBe(true)
-  renderRecipe(recipe.id, connector)
+  await renderRecipe(recipe.id, connector)
 
   await fireEvent.press(await screen.findByTestId('recipe-add-missing'))
   for (const name of ['Protéine A', 'Protéine B']) {
@@ -183,7 +183,7 @@ test('a substitution uses only the coverage left after original ingredients', as
     })),
   })
   await connector.createShoppingItem({ name: 'Tofu', quantity: { amount: 100, unit: 'g' }, source: 'manual' })
-  renderRecipe(recipe.id, connector)
+  await renderRecipe(recipe.id, connector)
 
   await fireEvent.press(await screen.findByTestId('recipe-add-missing'))
   await fireEvent.press(await screen.findByRole('button', { name: 'Modifier Protéine A, 300 g' }))
@@ -214,7 +214,7 @@ test.each([
   const failure = { ok: false, error: { type: 'temporary_error', message: 'Temporary error' } } as const
   if (failsFirst) createSpy.mockResolvedValueOnce(failure).mockImplementationOnce(create)
   else createSpy.mockImplementationOnce(create).mockResolvedValueOnce(failure)
-  renderRecipe(recipe.id, connector)
+  await renderRecipe(recipe.id, connector)
 
   await fireEvent.press(await screen.findByTestId('recipe-add-missing'))
   for (const name of renamed) {
@@ -237,7 +237,7 @@ test.each([
 })
 
 test('a changed shopping list requires a fresh confirmation before writing the plan', async () => {
-  const connector = renderRecipe('fake-recipe-1')
+  const connector = await renderRecipe('fake-recipe-1')
   await fireEvent.press(await screen.findByTestId('recipe-add-missing'))
   const add = await screen.findByRole('button', { name: 'Ajouter à la liste' })
   await waitFor(() => expect(add).toBeEnabled())
@@ -261,19 +261,19 @@ test('a changed shopping list requires a fresh confirmation before writing the p
 
 test('a recipe can be dropped from the screen where you decide you are done with it', async () => {
   const connector = new FakeFridgeConnector()
-  renderRecipe('fake-recipe-1', connector)
+  await renderRecipe('fake-recipe-1', connector)
 
   await waitFor(() => expect(screen.getByTestId('recipe-detail-actions')).toBeTruthy())
 
-  fireEvent.press(screen.getByTestId('recipe-detail-actions'))
+  await fireEvent.press(screen.getByTestId('recipe-detail-actions'))
 
   // Same sheet, same consequence named, as the list's own entrance.
   await waitFor(() => expect(screen.getByTestId('recipe-delete-action')).toBeTruthy())
-  fireEvent.press(screen.getByTestId('recipe-delete-action'))
+  await fireEvent.press(screen.getByTestId('recipe-delete-action'))
   await waitFor(() => expect(screen.getByText('Supprimer « Poêlée poulet-épinards » ?')).toBeTruthy())
   expect(screen.getByText('Elle disparaît aussi pour les autres membres du foyer, et c’est définitif.')).toBeTruthy()
 
-  fireEvent.press(screen.getByTestId('recipe-detail-delete-confirm'))
+  await fireEvent.press(screen.getByTestId('recipe-detail-delete-confirm'))
 
   await waitFor(async () => {
     const remaining = await connector.getRecipes()
@@ -284,17 +284,17 @@ test('a recipe can be dropped from the screen where you decide you are done with
 test('cooking a recipe takes its products out of the garde-manger and is counted', async () => {
   const connector = new FakeFridgeConnector()
   const before = (await connector.getProducts()).length
-  renderRecipe('fake-recipe-1', connector)
+  await renderRecipe('fake-recipe-1', connector)
 
   await waitFor(() => expect(screen.getByTestId('recipe-cooked')).toBeTruthy())
   // The button says what it will take, before the sheet is opened.
   expect(screen.getByText('2 produits sortiront du garde-manger')).toBeTruthy()
 
-  fireEvent.press(screen.getByTestId('recipe-cooked'))
+  await fireEvent.press(screen.getByTestId('recipe-cooked'))
   await waitFor(() =>
     expect(screen.getByText('Tu as cuisiné « Poêlée poulet-épinards » ?')).toBeTruthy(),
   )
-  fireEvent.press(screen.getByTestId('recipe-cooked-confirm'))
+  await fireEvent.press(screen.getByTestId('recipe-cooked-confirm'))
 
   await waitFor(async () => {
     // The whole point: the épinards and the riz are gone, so the dashboard's
@@ -310,7 +310,7 @@ test('cooking a recipe takes its products out of the garde-manger and is counted
 })
 
 test('the recipe says who put it in the foyer library', async () => {
-  renderRecipe('fake-recipe-2')
+  await renderRecipe('fake-recipe-2')
 
   // fake-recipe-2 is Camille's and has been made twice — what the foyer did
   // with it outranks who typed it in.
@@ -318,7 +318,7 @@ test('the recipe says who put it in the foyer library', async () => {
 })
 
 test('an unknown recipe says so instead of rendering a blank screen', async () => {
-  renderRecipe('nope')
+  await renderRecipe('nope')
 
   await waitFor(() => expect(screen.getByText('Recette introuvable.')).toBeTruthy())
 })

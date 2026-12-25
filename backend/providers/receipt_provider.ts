@@ -11,8 +11,7 @@ export default class ReceiptProvider {
     this.app.container.bind('receipt.importReceipt', async (resolver) => {
       const { ImportReceipt } = await import('#application/receipt/import-receipt.use-case')
       return new ImportReceipt(
-        await resolver.make('receipt.receipts'),
-        await resolver.make('fridge.products'),
+        await resolver.make('job.scanImports'),
         await resolver.make('shared.idGenerator'),
         await resolver.make('shared.clock'),
       )

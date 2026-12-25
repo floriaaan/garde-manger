@@ -1,6 +1,5 @@
 import type { UseCase } from '#application/shared/use-case'
-import type { ReceiptRepository } from '#domain/receipt/interfaces/receipt-repository.interface'
-import type { ProductRepository } from '#domain/fridge/interfaces/product-repository.interface'
+import type { ScanImportRepository } from '#domain/job/interfaces/scan-import-repository.interface'
 import type { IdGenerator } from '#domain/shared/id-generator.interface'
 import type { Clock } from '#domain/shared/clock.interface'
 import { Receipt } from '#domain/receipt/receipt.entity'
@@ -27,6 +26,8 @@ export interface ImportReceiptInput {
   scannedAt: Date
   totalAmount: number
   imageKey: string | null
+  /** The draft being imported: refused if it was already spent. */
+  draftId?: string | null
   items: ImportReceiptItemInput[]
 }
 
@@ -35,30 +36,20 @@ export interface ImportReceiptOutput {
   products: Product[]
 }
 
-/**
- * Saves the receipt, then each product — sequential, not one DB transaction
- * spanning both aggregates (`ReceiptRepository`/`ProductRepository` don't
- * expose a shared unit-of-work, matching the ports as specified in
- * docs/phase-0/02-modele-de-domaine.md). A crash between the receipt save
- * and the last product save leaves a receipt with fewer products than
- * `itemsCount` claims — recoverable by re-import, not auto-healed. Flagged
- * here rather than solved: acceptable for a single-instance self-hosted app,
- * revisit if this ever needs to be bulletproof.
- */
+/** The reviewed scan becomes a receipt and its products, all of them or none. */
 export class ImportReceipt implements UseCase<
   ImportReceiptInput,
-  ResultType<ImportReceiptOutput, ValidationError>
+  ResultType<ImportReceiptOutput, ValidationError | 'draft_not_found'>
 > {
   constructor(
-    private readonly receipts: ReceiptRepository,
-    private readonly products: ProductRepository,
+    private readonly imports: ScanImportRepository,
     private readonly idGenerator: IdGenerator,
     private readonly clock: Clock,
   ) {}
 
   async execute(
     input: ImportReceiptInput,
-  ): Promise<ResultType<ImportReceiptOutput, ValidationError>> {
+  ): Promise<ResultType<ImportReceiptOutput, ValidationError | 'draft_not_found'>> {
     const now = this.clock.now()
     const receipt = Receipt.create({
       id: this.idGenerator.next(),
@@ -95,10 +86,8 @@ export class ImportReceipt implements UseCase<
       )
     }
 
-    await this.receipts.save(receipt)
-    for (const product of products) {
-      await this.products.save(product)
-    }
+    const saved = await this.imports.save({ receipt, products, draftId: input.draftId ?? null })
+    if (!saved) return Result.err('draft_not_found')
 
     return Result.ok({ receipt, products })
   }

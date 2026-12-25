@@ -32,4 +32,20 @@ test.group('LocalFilesystemStorage', (group) => {
     const file = await storage.read('receipts/b.jpg')
     assert.isNull(file)
   })
+
+  test('deleteFolder() removes that folder only, and never the root', async ({ assert }) => {
+    const storage = new LocalFilesystemStorage(root)
+    await storage.save('scan/h_1/j/0', Buffer.from('mine'), 'image/jpeg')
+    await storage.save('scan/h_10/j/0', Buffer.from('theirs'), 'image/jpeg')
+
+    await storage.deleteFolder('scan/h_1')
+    await storage.deleteFolder('scan/h_never_scanned')
+    assert.isNull(await storage.read('scan/h_1/j/0'))
+    assert.isNotNull(await storage.read('scan/h_10/j/0'))
+
+    for (const folder of ['', '.', '..', 'scan/../..']) {
+      await assert.rejects(() => storage.deleteFolder(folder), /outside the storage root/)
+    }
+    assert.isNotNull(await storage.read('scan/h_10/j/0'))
+  })
 })

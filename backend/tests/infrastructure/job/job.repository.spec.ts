@@ -93,7 +93,7 @@ test.group('LucidJobRepository.claimNext', (group) => {
     assert.equal(got3?.id, 'j_b')
   })
 
-  test('requeueExpiredLeases() frees a job whose worker died, and only that one', async ({
+  test('releaseExpiredLeases() frees a job whose worker died, and only that one', async ({
     assert,
   }) => {
     const user = await createHousehold('h_1')
@@ -101,21 +101,46 @@ test.group('LucidJobRepository.claimNext', (group) => {
     await repository.save(newJob('j_1', 'h_1', user, new Date('2026-09-20T09:00:00Z')))
     await repository.claimNext(new Date('2026-09-20T09:00:00Z'))
 
-    const early = await repository.requeueExpiredLeases(
+    const early = await repository.releaseExpiredLeases(
       new Date('2026-09-20T08:00:00Z'),
       new Date('2026-09-20T10:00:00Z'),
     )
-    assert.equal(early, 0)
+    assert.deepEqual(early, { requeued: 0, failed: 0 })
 
-    const requeued = await repository.requeueExpiredLeases(
+    const requeued = await repository.releaseExpiredLeases(
       new Date('2026-09-20T09:30:00Z'),
       new Date('2026-09-20T10:00:00Z'),
     )
-    assert.equal(requeued, 1)
+    assert.deepEqual(requeued, { requeued: 1, failed: 0 })
     const got4 = await repository.findById('j_1')
     assert.equal(got4?.status, 'queued')
     const got5 = await repository.claimNext(new Date('2026-09-20T10:00:00Z'))
     assert.equal(got5?.id, 'j_1')
+  })
+
+  test('releaseExpiredLeases() stops replaying a job that took its worker down every time', async ({
+    assert,
+  }) => {
+    const user = await createHousehold('h_1')
+    const repository = new LucidJobRepository()
+    await repository.save(newJob('j_1', 'h_1', user, new Date('2026-09-20T09:00:00Z')))
+
+    const released = []
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      await repository.claimNext(new Date(`2026-09-20T1${attempt}:00:00Z`))
+      const later = new Date(`2026-09-20T1${attempt}:30:00Z`)
+      released.push(await repository.releaseExpiredLeases(later, later))
+    }
+
+    assert.deepEqual(released, [
+      { requeued: 1, failed: 0 },
+      { requeued: 1, failed: 0 },
+      { requeued: 0, failed: 1 },
+    ])
+    const job = await repository.findById('j_1')
+    assert.equal(job?.status, 'failed')
+    assert.equal(job?.errorType, 'generation_failed')
+    assert.isNull(await repository.claimNext(new Date('2026-09-20T15:00:00Z')))
   })
 
   test('saveWithDraft() writes the job and its draft together, or neither', async ({ assert }) => {

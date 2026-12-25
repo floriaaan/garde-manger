@@ -21,13 +21,14 @@ import { PillButton } from '../shared/pill-button.js'
 import { pointerCursor, useReduceMotion } from '../shared/hover.js'
 import { goBack } from '../shared/navigation.js'
 import { failureMessage } from '../job/job-labels.js'
+import { ScanUnavailable } from '../job/scan-unavailable.js'
 import { useSoftPalette } from '../dashboard/soft-palette.js'
 import type { SoftPalette } from '../dashboard/soft-palette.js'
 import { CameraIcon, CircleCheckIcon, CircleXIcon, ClockIcon, RefreshIcon, TriangleAlertIcon, XIcon } from '../dashboard/dashboard-icons.js'
 import type { ReceiptItemErrors } from '../receipt/receipt-item-row.js'
 import { useEnqueueFridgeScanMutation, useRetryJobMutation } from '../../application/job/job-mutations.js'
-import { useJobQuery } from '../../application/job/jobs.query.js'
-import { useScanDraftQuery, SCAN_DRAFTS_KEY } from '../../application/job/scan-drafts.query.js'
+import { SCAN_DRAFTS_KEY } from '../../application/job/scan-drafts.query.js'
+import { useScanReview } from '../../application/job/scan-review.query.js'
 import { useWatchJob } from '../../application/job/watched-jobs.js'
 import { isJobActive } from '../../domain/job/job.js'
 import type { Job } from '../../domain/job/job.js'
@@ -108,10 +109,8 @@ export function FridgeScanReviewScreen({
   const [enqueueError, setEnqueueError] = useState<ApiError | null>(null)
   const startedRef = useRef(false)
   const seededRef = useRef(false)
-  const job = useJobQuery(jobId).data ?? null
+  const { job, draftId, draft, unavailable, retry: lookAgain } = useScanReview(jobId, draftIdParam)
   useWatchJob(jobId)
-  const draftId = draftIdParam ?? job?.result?.draftId
-  const draft = useScanDraftQuery(draftId).data ?? null
   const photos = imageUris ?? []
   const states = photoStates(job, photos.length)
   const { canSubscribe } = useAiSubscribe()
@@ -320,7 +319,16 @@ export function FridgeScanReviewScreen({
     )
   }
 
-  if (!draft) {
+  if (unavailable && items.length === 0) {
+    return (
+      <AppShell nav={nav} header={header}>
+        <ScanUnavailable palette={palette} onRetry={lookAgain} />
+      </AppShell>
+    )
+  }
+
+  // Once the list is seeded, losing the draft (a failed refetch) must not hide the member's edits.
+  if (!draft && items.length === 0) {
     const total = job?.progress.total ?? photos.length
     const settled = job ? job.progress.done + job.progress.failed.length : 0
     return (

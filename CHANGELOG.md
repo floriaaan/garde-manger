@@ -4,6 +4,40 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+- `scripts/backup.sh` and `scripts/restore.sh`: a checked copy of the database and photos, and a restore that keeps the previous data aside.
+
+### Changed
+- Gemini calls use `gemini-3.5-flash-lite`, ahead of the retirement of `gemini-2.5-flash`, and the model is declared in one place.
+- Hosted instances reach public Home Assistant addresses only; list the private hosts to keep in `HOME_ASSISTANT_ALLOWED_HOSTS`. Self-hosted instances are unchanged.
+- A household member who subscribes gets their own Stripe customer instead of the previous payer's.
+- Scan photos are read in memory by the scan routes, once the session is checked, instead of going through temporary files.
+- Docker Compose passes the AI task queue settings and `AI_QUOTA_EXEMPT_HOUSEHOLD_IDS` to the backend.
+- Docker Compose: Postgres is only published on the machine itself (`POSTGRES_BIND` to change it), and Expo Go (`exp://`) must now be added to `CORS_ORIGIN` to be allowed.
+- Removing a household member changes the invite code, so the old one no longer lets them back in.
+- The web app opens more than twice as fast: its files are compressed, kept by the browser between visits, and its images are lighter. The home page of the site is half as heavy.
+- The web app loads the password meter and the empty-list animations only on the screens that show them.
+- The backend image is about half its former size.
+
+### Fixed
+- The exported web app starts again instead of showing a blank page, and the web image build now fails if that regresses.
+- Scan review screens stop waiting forever: a scan already imported or expired says so, and a dropped connection no longer hides one that is still running.
+- A failed AI task says why (service busy, request refused, too slow, no recipe found) instead of one generic message, refusals are no longer retried for nothing, and a fridge scan keeps the photos already read when the service becomes busy partway.
+- One unreadable field no longer costs the whole scan: unusable lines are dropped, a missing date or total is filled in for review, and weighed quantities (0.456 kg) become whole ones (456 g).
+- AI tasks: an answer that arrives after the time limit is dropped, so it can no longer save recipes twice or use the monthly quota, and a retry never counts the same task a second time.
+- Receipt scans: a retry after a storage error reads the photo again instead of producing an empty receipt.
+- AI task queue: an update lets a running task finish, an interrupted one starts again within three minutes instead of ten, and one that keeps crashing the server is given up.
+- Importing a scan writes the receipt, its products and the spent draft together or not at all: two taps, or two members at once, no longer fill the fridge twice.
+- Photos are deleted with the failed or dismissed scan they belong to, and with a deleted household. A photo shown by a receipt is kept, even when the draft is discarded while someone imports it.
+- Fridge scans: a photo the AI refuses no longer stops the next ones, and an interrupted retry keeps the photos it had read.
+- Fridge scans: five photos of 10 MB each now go through (the server stopped at 20 MB in all), and a refused photo says whether it is too large or in the wrong format.
+- Deleting a household cancels its card subscription, whoever pays it. A cancellation the payment service refuses is now reported as an error.
+- Home Assistant two-way sync: an item ticked or renamed in Home Assistant now shows up in the app, an edit made during a sync is kept, and a list Home Assistant cannot find no longer empties the shopping list.
+
+### Security
+- Server errors, AI and payment logs no longer carry technical details or the content of a scan.
+- Third-party packages updated to versions without known serious vulnerabilities.
+
 ## [1.1.0]
 
 Changes since `1.0.2`.

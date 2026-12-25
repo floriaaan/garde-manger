@@ -10,7 +10,10 @@ import { RecipeSource } from '#domain/recipe/recipe-source.vo'
 import {
   RecipeGenerationUnavailableError,
   RecipeGenerationParseError,
+  RecipeGenerationEmptyError,
 } from '#domain/recipe/recipe-generation.errors'
+import { AiProviderCallError } from '#domain/settings/ai-provider-call.error'
+import type { AiProviderFailureReason } from '#domain/settings/ai-provider-call.error'
 import { Result } from '#domain/shared/result'
 import type { Result as ResultType } from '#domain/shared/result'
 
@@ -22,7 +25,8 @@ export interface GenerateRecipesInput {
   language?: AiLanguage
 }
 
-export type GenerateRecipesError = 'provider_not_configured' | 'generation_failed'
+export type GenerateRecipesError =
+  'provider_not_configured' | 'generation_failed' | 'no_recipe_found' | AiProviderFailureReason
 
 /**
  * Persists every generated draft immediately (unlike `SuggestRecipes`,
@@ -59,6 +63,8 @@ export class GenerateRecipes implements UseCase<
     } catch (error) {
       if (error instanceof RecipeGenerationUnavailableError)
         return Result.err('provider_not_configured')
+      if (error instanceof AiProviderCallError) return Result.err(error.reason)
+      if (error instanceof RecipeGenerationEmptyError) return Result.err('no_recipe_found')
       if (error instanceof RecipeGenerationParseError) return Result.err('generation_failed')
       throw error
     }

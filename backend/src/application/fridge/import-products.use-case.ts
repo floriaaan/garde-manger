@@ -1,5 +1,5 @@
 import type { UseCase } from '#application/shared/use-case'
-import type { ProductRepository } from '#domain/fridge/interfaces/product-repository.interface'
+import type { ScanImportRepository } from '#domain/job/interfaces/scan-import-repository.interface'
 import type { IdGenerator } from '#domain/shared/id-generator.interface'
 import type { Clock } from '#domain/shared/clock.interface'
 import { Product } from '#domain/fridge/product.entity'
@@ -20,6 +20,8 @@ export interface ImportProductsItemInput {
 
 export interface ImportProductsInput {
   householdId: string
+  /** The draft being imported: refused if it was already spent. */
+  draftId?: string | null
   items: ImportProductsItemInput[]
 }
 
@@ -34,17 +36,17 @@ export interface ImportProductsOutput {
  */
 export class ImportProducts implements UseCase<
   ImportProductsInput,
-  ResultType<ImportProductsOutput, ValidationError>
+  ResultType<ImportProductsOutput, ValidationError | 'draft_not_found'>
 > {
   constructor(
-    private readonly products: ProductRepository,
+    private readonly imports: ScanImportRepository,
     private readonly idGenerator: IdGenerator,
     private readonly clock: Clock,
   ) {}
 
   async execute(
     input: ImportProductsInput,
-  ): Promise<ResultType<ImportProductsOutput, ValidationError>> {
+  ): Promise<ResultType<ImportProductsOutput, ValidationError | 'draft_not_found'>> {
     const now = this.clock.now()
 
     const products: Product[] = []
@@ -71,9 +73,12 @@ export class ImportProducts implements UseCase<
       )
     }
 
-    for (const product of products) {
-      await this.products.save(product)
-    }
+    const saved = await this.imports.save({
+      receipt: null,
+      products,
+      draftId: input.draftId ?? null,
+    })
+    if (!saved) return Result.err('draft_not_found')
 
     return Result.ok({ products })
   }

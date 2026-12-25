@@ -1,14 +1,17 @@
 import type { UseCase } from '#application/shared/use-case'
 import type { JobRepository } from '#domain/job/interfaces/job-repository.interface'
+import type { ScanDraftRepository } from '#domain/job/interfaces/scan-draft-repository.interface'
+import type { ReceiptRepository } from '#domain/receipt/interfaces/receipt-repository.interface'
 import type { StorageService } from '#domain/shared/interfaces/storage.interface'
 import type { Clock } from '#domain/shared/clock.interface'
+import { deleteUnusedPhotos } from './delete-unused-photos.js'
 import { Result } from '#domain/shared/result'
 import type { Result as ResultType } from '#domain/shared/result'
 
 /**
  * A queued job is cancelled (row and photos gone); a finished one is hidden
  * (still listed, flagged `dismissedAt`); dismissing a hidden one deletes it,
- * and its draft with it. A running one is left alone — the provider call is
+ * with its draft and the photos no receipt shows. A running one is left alone — the provider call is
  * already paid for, interrupting it saves nothing.
  */
 export class DismissJob implements UseCase<
@@ -17,6 +20,8 @@ export class DismissJob implements UseCase<
 > {
   constructor(
     private readonly jobs: JobRepository,
+    private readonly drafts: ScanDraftRepository,
+    private readonly receipts: ReceiptRepository,
     private readonly storage: StorageService,
     private readonly clock: Clock,
   ) {}
@@ -28,10 +33,10 @@ export class DismissJob implements UseCase<
     const job = await this.jobs.findById(input.jobId)
     if (!job || job.householdId !== input.householdId) return Result.err('job_not_found')
 
-    if (job.status === 'queued') {
-      for (const key of job.input.imageKeys ?? []) await this.storage.delete(key)
-      await this.jobs.delete(job.id)
-    } else if (job.dismissedAt) {
+    if (job.status === 'queued' || (job.dismissedAt && job.status !== 'running')) {
+      // Waits for an import going on, whose receipt then keeps its photo.
+      if (job.result?.draftId) await this.drafts.discard(job.result.draftId)
+      await deleteUnusedPhotos(job.input.imageKeys ?? [], this.receipts, this.storage)
       await this.jobs.delete(job.id)
     } else if (job.status !== 'running') {
       job.dismiss(this.clock.now())

@@ -24,6 +24,7 @@ export function FaqSection({ content }: { content: LandingContent }) {
     >
       <div className="relative lg:sticky lg:top-10 lg:self-start">
         <img
+          loading="lazy"
           src={illustrationSrc('pot-of-food')}
           alt=""
           width={88}

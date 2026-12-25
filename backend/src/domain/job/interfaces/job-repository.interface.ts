@@ -10,9 +10,12 @@ export interface JobRepository {
   listForHousehold(householdId: string, since: Date): Promise<Job[]>
   /** Atomically claims one runnable job (one running job per household). `null` = nothing to do. */
   claimNext(now: Date): Promise<Job | null>
-  /** Puts back in the queue jobs whose worker died mid-flight. Returns how many. */
-  requeueExpiredLeases(before: Date, now: Date): Promise<number>
+  /**
+   * Jobs whose worker died mid-flight go back to the queue, or fail once their
+   * attempts are spent: one that takes the process down must not do it forever.
+   */
+  releaseExpiredLeases(before: Date, now: Date): Promise<{ requeued: number; failed: number }>
   delete(id: string): Promise<void>
   countQueued(): Promise<number>
-  deleteFinishedBefore(before: Date): Promise<number>
+  listFinishedBefore(before: Date): Promise<Job[]>
 }

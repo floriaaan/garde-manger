@@ -8,5 +8,6 @@ export interface ReceiptFile {
 }
 
 export interface ReceiptExtractionPort {
-  extract(file: ReceiptFile, language?: AiLanguage): Promise<ReceiptDraft>
+  /** `signal` gives the call up: its answer, if it still comes, is neither used nor counted. */
+  extract(file: ReceiptFile, language?: AiLanguage, signal?: AbortSignal): Promise<ReceiptDraft>
 }

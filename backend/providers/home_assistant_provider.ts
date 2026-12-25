@@ -73,6 +73,7 @@ export default class HomeAssistantProvider {
         await resolver.make('homeAssistant.client'),
         await resolver.make('shared.idGenerator'),
         await resolver.make('shared.clock'),
+        await resolver.make('homeAssistant.hostPolicy'),
       )
     })
 
@@ -84,9 +85,17 @@ export default class HomeAssistantProvider {
     })
 
     this.app.container.singleton('homeAssistant.client', async () => {
-      const { HttpHomeAssistantClient } =
+      const { HttpHomeAssistantClient, MAX_RESPONSE_BYTES } =
         await import('#infrastructure/home-assistant/http-home-assistant.client')
-      return new HttpHomeAssistantClient()
+      const { EnvHostPolicy } = await import('#infrastructure/home-assistant/env-host-policy')
+      const { createPublicOnlyFetch } =
+        await import('#infrastructure/home-assistant/public-only-fetch')
+      const policy = new EnvHostPolicy()
+      return policy.publicOnly
+        ? new HttpHomeAssistantClient(
+            createPublicOnlyFetch((url) => policy.isListed(url), MAX_RESPONSE_BYTES),
+          )
+        : new HttpHomeAssistantClient()
     })
 
     this.app.container.singleton('homeAssistant.hostPolicy', async () => {

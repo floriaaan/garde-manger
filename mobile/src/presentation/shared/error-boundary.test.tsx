@@ -79,7 +79,7 @@ test('"Réessayer" re-renders the children instead of staying stuck on the fallb
   // "server came back" scenario, the condition that crashed it needs to
   // have changed by the time the boundary re-renders its children.
   shouldThrow = false
-  fireEvent.press(screen.getByText('Réessayer'))
+  await fireEvent.press(screen.getByText('Réessayer'))
 
   expect(await screen.findByText('alive')).toBeTruthy()
 })

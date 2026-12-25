@@ -55,6 +55,7 @@ import { PillButton } from '../shared/pill-button.js'
 import { FormField } from '../fridge/form-field.js'
 import { pointerCursor, useHoverPress } from '../shared/hover.js'
 import { ripple, rippleClip } from '../shared/material.js'
+import { aiFailureMessage } from '../job/job-labels.js'
 import { useSoftPalette } from '../dashboard/soft-palette.js'
 import type { SoftPalette } from '../dashboard/soft-palette.js'
 import {
@@ -124,7 +125,7 @@ interface GenerationError {
 
 function recoveryFor(type: string): Recovery {
   if (type === 'no_products') return 'add-product'
-  if (type === 'network_error' || type === 'server_error' || type === 'generation_failed') return 'retry'
+  if (['network_error', 'server_error', 'generation_failed', 'no_recipe_found', 'provider_busy', 'provider_rejected', 'ai_timeout'].includes(type)) return 'retry'
   return null
 }
 
@@ -233,7 +234,7 @@ export function RecipeGenerateScreen() {
   const [firstRecipeId] = job?.result?.recipeIds ?? []
   const jobError: GenerationError | null =
     job?.status === 'failed'
-      ? toError(job.error?.type ?? 'unknown', job.error?.message ?? t('recipe.generation_failed'))
+      ? toError(job.error?.type ?? 'unknown', aiFailureMessage(job.error?.type) ?? job.error?.message ?? t('recipe.generation_failed'))
       : job?.status === 'succeeded' && !firstRecipeId
         ? {
             // A successful call that produced nothing must not dismiss the sheet in silence.

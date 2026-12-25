@@ -47,6 +47,8 @@ services:
     # Pin a version from the Releases page (e.g. 1.0.0) once one exists; main follows development
     image: ghcr.io/floriaaan/garde-manger-backend:${GARDE_MANGER_VERSION:-main}
     restart: unless-stopped
+    # Lets a running AI task finish before an update restarts the backend.
+    stop_grace_period: 40s
     depends_on:
       db:
         condition: service_healthy
@@ -87,7 +89,7 @@ BETTER_AUTH_SECRET=$(openssl rand -base64 32)
 ENCRYPTION_KEY=$(openssl rand -base64 32)
 APP_URL=http://$IP:3333
 NETWORK_URL=http://$IP:3333
-# exp:// = Expo Go, gardemanger:// = the installed app
+# gardemanger:// = the installed app, exp:// = Expo Go (remove it if nobody uses it)
 CORS_ORIGIN=exp://,gardemanger://
 # AI: receipt/fridge scan + recipes. Fill at least one provider (see Configuration).
 AI_PROVIDER=gemini
@@ -215,6 +217,8 @@ garde-manger.example.com {
 
 Add `caddy_data:` to the `volumes:` block, then set `APP_URL` and `NETWORK_URL` to `https://garde-manger.example.com` in `.env` and `EXPO_PUBLIC_API_URL` in the app.
 
+With another proxy (nginx, NPMplus…), allow request bodies of at least 52 MB: a fridge scan can carry five 10 MB photos.
+
 ## Day to day
 
 ```bash
@@ -229,12 +233,24 @@ Data lives in two Docker volumes: `pgdata` (the database) and `storage` (receipt
 Migrations run automatically and can't be undone, so back up first, then move to a tagged version listed in the [changelog](CHANGELOG.md) (the [Releases](https://github.com/floriaaan/garde-manger/releases) page):
 
 ```bash
-docker compose exec -T db pg_dump -U garde_manger garde_manger > garde-manger-$(date +%F).sql
+scripts/backup.sh
 # set GARDE_MANGER_VERSION=X.Y.Z in .env, then:
 docker compose pull && docker compose up -d
 ```
 
-Rolling back means restoring that dump on the previous version: keep the file until you're sure everything works. Also back up the `storage` volume if you care about photos.
+Rolling back means setting the previous version again, then `scripts/restore.sh backups/<folder>`: keep the backup until you're sure everything works.
+
+### Backing up
+
+[`scripts/backup.sh`](scripts/backup.sh) saves the database and the photos, checks the copy and keeps the last 14. Copy the `scripts` folder next to your `compose.yml`, then run the backup every night with cron:
+
+```cron
+0 3 * * * cd /path/to/garde-manger && scripts/backup.sh /mnt/backups
+```
+
+- Keep the folder on another disk or machine: a backup next to the data disappears with it.
+- Keep a copy of `.env` somewhere safe. It is not in the backup, and without its `ENCRYPTION_KEY` the saved Home Assistant tokens are lost.
+- Try [`scripts/restore.sh`](scripts/restore.sh) once before you need it. It renames the current data instead of deleting it, and says how.
 
 ## Developing
 

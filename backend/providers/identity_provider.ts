@@ -59,7 +59,10 @@ export default class IdentityProvider {
     this.app.container.bind('identity.removeHouseholdMember', async (resolver) => {
       const { RemoveHouseholdMember } =
         await import('#application/identity/remove-household-member.use-case')
-      return new RemoveHouseholdMember(await resolver.make('identity.households'))
+      return new RemoveHouseholdMember(
+        await resolver.make('identity.households'),
+        await resolver.make('shared.idGenerator'),
+      )
     })
 
     this.app.container.bind('identity.leaveHousehold', async (resolver) => {
@@ -75,7 +78,26 @@ export default class IdentityProvider {
 
     this.app.container.bind('identity.deleteHousehold', async (resolver) => {
       const { DeleteHousehold } = await import('#application/identity/delete-household.use-case')
-      return new DeleteHousehold(await resolver.make('identity.households'))
+      const logger = await resolver.make('logger')
+      return new DeleteHousehold(
+        await resolver.make('identity.households'),
+        await resolver.make('receipt.receipts'),
+        await resolver.make('shared.storage'),
+        await resolver.make('settings.subscriptions'),
+        await resolver.make('settings.billing'),
+        await resolver.make('shared.clock'),
+        (error, attributes) =>
+          logger.error(
+            {
+              'app.operation': 'identity.delete_household',
+              useCase: 'DeleteHousehold',
+              'event.outcome': 'failure',
+              ...attributes,
+              err: error,
+            },
+            'household cleanup failed',
+          ),
+      )
     })
 
     this.app.container.bind('identity.getAuthMethods', async (resolver) => {

@@ -11,6 +11,7 @@ import {
 } from '#domain/receipt/receipt-extraction.errors'
 import { buildReceiptExtractionPrompt } from '#domain/receipt/receipt-extraction-prompt'
 import { logAiAdapterFailure } from './log-ai-adapter-failure.js'
+import { toAiProviderCallError } from './to-ai-provider-call-error.js'
 import { fetchWithRetry } from './fetch-with-retry.js'
 
 export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
@@ -22,6 +23,7 @@ export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
   async extract(
     { buffer, contentType }: ReceiptFile,
     language: AiLanguage = 'fr',
+    signal?: AbortSignal,
   ): Promise<ReceiptDraft> {
     if (!this.model) throw new ReceiptExtractionUnavailableError('ollama')
     // Ollama's `/api/generate` `images` field is a raster-image slot — a
@@ -35,6 +37,7 @@ export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
     try {
       response = await fetchWithRetry(`${this.baseUrl}/api/generate`, {
         method: 'POST',
+        signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: this.model,
@@ -44,19 +47,14 @@ export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
         }),
       })
     } catch (error) {
-      // Unreachable host — never surfaced before, silently became the same
-      // generic "provider not configured" as a genuinely missing model.
-      logAiAdapterFailure('receipt-extraction', 'ollama', error, `unreachable at ${this.baseUrl}`)
-      throw new ReceiptExtractionUnavailableError('ollama')
+      logAiAdapterFailure('receipt-extraction', 'ollama', error, { url: this.baseUrl })
+      throw toAiProviderCallError('ollama', error)
     }
     if (!response.ok) {
-      logAiAdapterFailure(
-        'receipt-extraction',
-        'ollama',
-        new Error(`HTTP ${response.status}`),
-        await response.text().catch(() => undefined),
-      )
-      throw new ReceiptExtractionUnavailableError('ollama')
+      logAiAdapterFailure('receipt-extraction', 'ollama', new Error(`HTTP ${response.status}`), {
+        status: response.status,
+      })
+      throw toAiProviderCallError('ollama', { status: response.status })
     }
 
     const body = (await response.json()) as { response?: string }
@@ -64,7 +62,7 @@ export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
     try {
       return parseReceiptDraftJson(text)
     } catch (error) {
-      logAiAdapterFailure('receipt-extraction', 'ollama', error, text.slice(0, 500))
+      logAiAdapterFailure('receipt-extraction', 'ollama', error, { answer: text })
       throw error
     }
   }

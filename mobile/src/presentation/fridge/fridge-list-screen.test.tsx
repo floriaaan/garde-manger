@@ -43,15 +43,16 @@ function fakeProductExpiringIn(days: number | null): Product {
   }
 }
 
-function renderWithProviders(children: ReactNode, connector = new FakeFridgeConnector()) {
+async function renderWithProviders(children: ReactNode, connector = new FakeFridgeConnector()) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  await render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ConnectorProvider connector={connector}>{children}</ConnectorProvider>
       </QueryClientProvider>
     </ThemeProvider>,
-  ).then(() => connector)
+  )
+  return connector
 }
 
 test('renders the fixture products by name, on the shelf each one lives on', async () => {
@@ -178,7 +179,7 @@ test('a fridge that could not be read says so, and never claims the shelves are 
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const connector = new FakeFridgeConnector()
   jest.spyOn(connector, 'getProducts').mockRejectedValue(new Error('network'))
-  render(
+  await render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ConnectorProvider connector={connector}>
@@ -213,15 +214,15 @@ test('a long press opens a selection, and several products leave in one confirma
   await renderWithProviders(<FridgeListScreen />)
   await waitFor(() => expect(screen.getByText('Lait demi-écrémé')).toBeTruthy())
 
-  fireEvent(screen.getByTestId('fridge-product-fake-product-1'), 'longPress')
+  await fireEvent(screen.getByTestId('fridge-product-fake-product-1'), 'longPress')
 
   await waitFor(() => expect(screen.getByText('1 produit sélectionné')).toBeTruthy())
 
   // A tap now selects rather than opens — the mode is the whole point.
-  fireEvent.press(screen.getByTestId('fridge-product-fake-product-2'))
+  await fireEvent.press(screen.getByTestId('fridge-product-fake-product-2'))
   await waitFor(() => expect(screen.getByText('2 produits sélectionnés')).toBeTruthy())
 
-  fireEvent.press(screen.getByTestId('fridge-selection-remove'))
+  await fireEvent.press(screen.getByTestId('fridge-selection-remove'))
 
   // One sheet, naming the consequence once, for both products.
   await waitFor(() => expect(screen.getByText('Retirer 2 produits ?')).toBeTruthy())
@@ -286,10 +287,10 @@ test('leaving the selection puts the list back to opening products', async () =>
   await renderWithProviders(<FridgeListScreen />)
   await waitFor(() => expect(screen.getByText('Lait demi-écrémé')).toBeTruthy())
 
-  fireEvent(screen.getByTestId('fridge-product-fake-product-1'), 'longPress')
+  await fireEvent(screen.getByTestId('fridge-product-fake-product-1'), 'longPress')
   await waitFor(() => expect(screen.getByTestId('fridge-selection-cancel')).toBeTruthy())
 
-  fireEvent.press(screen.getByTestId('fridge-selection-cancel'))
+  await fireEvent.press(screen.getByTestId('fridge-selection-cancel'))
 
   await waitFor(() => expect(screen.queryByTestId('fridge-selection-cancel')).toBeNull())
 })
