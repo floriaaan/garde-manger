@@ -11,8 +11,10 @@ function url(raw: string): InstanceUrl {
 
 test.group('EnvHostPolicy', (group) => {
   const original = env.get('HOME_ASSISTANT_ALLOWED_HOSTS', '')
+  const originalMode = env.get('INSTANCE_MODE', 'self-hosted')
   group.each.teardown(() => {
     process.env.HOME_ASSISTANT_ALLOWED_HOSTS = original
+    env.set('INSTANCE_MODE', originalMode)
   })
 
   test('allows everything when the env var is unset', ({ assert }) => {
@@ -49,5 +51,24 @@ test.group('EnvHostPolicy', (group) => {
     process.env.HOME_ASSISTANT_ALLOWED_HOSTS = 'homeassistant.local:8123'
     const policy = new EnvHostPolicy()
     assert.isFalse(policy.isAllowed(url('http://homeassistant.local:9999')))
+  })
+
+  test('hosted: public hosts pass, private addresses only when listed', ({ assert }) => {
+    env.set('INSTANCE_MODE', 'hosted')
+    process.env.HOME_ASSISTANT_ALLOWED_HOSTS = '192.168.1.50:8123'
+    const policy = new EnvHostPolicy()
+    assert.isTrue(policy.isAllowed(url('https://ha.example.com')))
+    assert.isTrue(policy.isAllowed(url('http://192.168.1.50:8123')))
+    for (const refused of [
+      'http://192.168.1.51:8123',
+      'http://192.168.1.50:9999',
+      'http://127.0.0.1',
+      'http://2130706433',
+      'http://169.254.169.254',
+      'http://[::1]',
+      'http://[::ffff:10.0.0.1]',
+      'http://[fd00::1]',
+    ])
+      assert.isFalse(policy.isAllowed(url(refused)), refused)
   })
 })

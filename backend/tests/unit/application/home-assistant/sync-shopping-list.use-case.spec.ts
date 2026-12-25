@@ -10,6 +10,7 @@ import { ShoppingItemSource } from '#domain/shopping-list/shopping-item-source.v
 import {
   FakeHomeAssistantLinkRepository,
   FakeShoppingItemRepository,
+  FakeHostPolicy,
   RecordingHomeAssistantClient,
   FailingListItemsClient,
   FailingUpdateItemClient,
@@ -72,6 +73,7 @@ test.group('SyncShoppingList', () => {
       new RecordingHomeAssistantClient(),
       SEQUENTIAL_IDS('item'),
       FIXED_CLOCK,
+      new FakeHostPolicy(),
     )
     const result = await useCase.execute({ householdId: 'household-1' })
     assert.isTrue(result.ok)
@@ -96,6 +98,7 @@ test.group('SyncShoppingList', () => {
       client,
       SEQUENTIAL_IDS('item'),
       FIXED_CLOCK,
+      new FakeHostPolicy(),
     ).execute({ householdId: 'household-1' })
     assert.isTrue(result.ok)
     assert.lengthOf(client.calls, 0)
@@ -110,7 +113,14 @@ test.group('SyncShoppingList', () => {
       { uid: 'ha-1', summary: 'Lait', description: null, status: 'needs_action' },
     ])
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -139,7 +149,14 @@ test.group('SyncShoppingList', () => {
       { uid: 'ha-1', summary: 'Lait', description: null, status: 'needs_action' },
     ])
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -154,7 +171,14 @@ test.group('SyncShoppingList', () => {
     await items.save(localItem({ haUid: 'ha-gone', dirty: false }))
     const client = new RecordingHomeAssistantClient([]) // HA has nothing
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -175,7 +199,14 @@ test.group('SyncShoppingList', () => {
       },
     ])
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -190,7 +221,14 @@ test.group('SyncShoppingList', () => {
       { uid: 'ha-1', summary: 'Lait entier', description: '2 L', status: 'completed' },
     ])
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -206,7 +244,14 @@ test.group('SyncShoppingList', () => {
     await items.save(localItem({ haUid: 'ha-gone', dirty: false }))
     const client = new RecordingHomeAssistantClient([])
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -220,7 +265,14 @@ test.group('SyncShoppingList', () => {
       { uid: 'ha-new', summary: 'Pain', description: '1 pièce', status: 'needs_action' },
     ])
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -238,7 +290,14 @@ test.group('SyncShoppingList', () => {
     await items.save(localItem({ name: 'Only here' }))
     const client = new RecordingHomeAssistantClient([])
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -254,7 +313,14 @@ test.group('SyncShoppingList', () => {
     await items.save(localItem({ name: 'Nouveau' }))
     const client = new RecordingHomeAssistantClient([])
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -271,7 +337,14 @@ test.group('SyncShoppingList', () => {
       { uid: 'ha-existing', summary: 'lait', description: null, status: 'needs_action' }, // case-insensitive match
     ])
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -298,7 +371,14 @@ test.group('SyncShoppingList', () => {
       { uid: 'ha-1', summary: 'Lait', description: null, status: 'needs_action' },
     ])
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -325,7 +405,14 @@ test.group('SyncShoppingList', () => {
       { uid: 'ha-1', summary: 'Lait entier', description: '2 L', status: 'completed' },
     ])
 
-    await new SyncShoppingList(links, items, client, SEQUENTIAL_IDS('item'), FIXED_CLOCK).execute({
+    await new SyncShoppingList(
+      links,
+      items,
+      client,
+      SEQUENTIAL_IDS('item'),
+      FIXED_CLOCK,
+      new FakeHostPolicy(),
+    ).execute({
       householdId: 'household-1',
     })
 
@@ -346,6 +433,7 @@ test.group('SyncShoppingList', () => {
       new FailingListItemsClient(),
       SEQUENTIAL_IDS('item'),
       FIXED_CLOCK,
+      new FakeHostPolicy(),
     ).execute({ householdId: 'household-1' })
 
     assert.isFalse(result.ok)
@@ -375,6 +463,7 @@ test.group('SyncShoppingList', () => {
       client,
       SEQUENTIAL_IDS('item'),
       FIXED_CLOCK,
+      new FakeHostPolicy(),
     ).execute({
       householdId: 'household-1',
     })
@@ -399,6 +488,7 @@ test.group('SyncShoppingList', () => {
       new RecordingHomeAssistantClient([]),
       SEQUENTIAL_IDS('item'),
       FIXED_CLOCK,
+      new FakeHostPolicy(),
     ).execute({ householdId: 'household-1' })
 
     const reread = await links.find('household-1')

@@ -5,6 +5,7 @@ import type {
   HomeAssistantClient,
   HomeAssistantConnection,
 } from '#domain/home-assistant/interfaces/home-assistant-client.interface'
+import type { HostPolicy } from '#domain/home-assistant/interfaces/host-policy.interface'
 import type { IdGenerator } from '#domain/shared/id-generator.interface'
 import type { Clock } from '#domain/shared/clock.interface'
 import type { TodoItem } from '#domain/home-assistant/todo-item'
@@ -43,6 +44,7 @@ export class SyncShoppingList implements UseCase<
     private readonly client: HomeAssistantClient,
     private readonly idGenerator: IdGenerator,
     private readonly clock: Clock,
+    private readonly hostPolicy: HostPolicy,
   ) {}
 
   async execute(
@@ -59,6 +61,13 @@ export class SyncShoppingList implements UseCase<
       token: link.token,
     }
     const now = this.clock.now()
+
+    // A link saved before the policy changed must not outlive it.
+    if (!this.hostPolicy.isAllowed(link.instanceUrl)) {
+      link.recordFailure('host_not_allowed', now)
+      await this.links.save(link)
+      return Result.err('host_not_allowed')
+    }
 
     const haItemsResult = await this.client.listItems(connection, entityId)
     if (!haItemsResult.ok) {
