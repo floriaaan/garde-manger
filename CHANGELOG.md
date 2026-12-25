@@ -13,6 +13,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - A household member who subscribes gets their own Stripe customer instead of the previous payer's.
 - Scan photos are read in memory by the scan routes, once the session is checked, instead of going through temporary files.
 - Docker Compose passes the AI task queue settings and `AI_QUOTA_EXEMPT_HOUSEHOLD_IDS` to the backend.
+- Docker Compose: Postgres is only published on the machine itself (`POSTGRES_BIND` to change it), and Expo Go (`exp://`) must now be added to `CORS_ORIGIN` to be allowed.
 
 ### Fixed
 - The exported web app starts again instead of showing a blank page, and the web image build now fails if that regresses.
@@ -25,6 +26,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Importing a scan writes the receipt, its products and the spent draft together or not at all: two taps, or two members at once, no longer fill the fridge twice.
 - Photos are deleted with the failed or dismissed scan they belong to, and with a deleted household. A photo shown by a receipt is never removed.
 - Fridge scans: five photos of 10 MB each now go through (the server stopped at 20 MB in all), and a refused photo says whether it is too large or in the wrong format.
+
+### Security
+- Server errors, AI and payment logs no longer carry technical details or the content of a scan.
 
 ## [1.1.0]
 

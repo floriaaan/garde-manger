@@ -35,7 +35,7 @@ export class GeminiReceiptExtractionAdapter implements ReceiptExtractionPort {
     try {
       return parseReceiptDraftJson(text)
     } catch (error) {
-      logAiAdapterFailure('receipt-extraction', 'gemini', error, text.slice(0, 500))
+      logAiAdapterFailure('receipt-extraction', 'gemini', error, { answer: text })
       throw error
     }
   }

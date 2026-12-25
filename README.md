@@ -89,7 +89,7 @@ BETTER_AUTH_SECRET=$(openssl rand -base64 32)
 ENCRYPTION_KEY=$(openssl rand -base64 32)
 APP_URL=http://$IP:3333
 NETWORK_URL=http://$IP:3333
-# exp:// = Expo Go, gardemanger:// = the installed app
+# gardemanger:// = the installed app, exp:// = Expo Go (remove it if nobody uses it)
 CORS_ORIGIN=exp://,gardemanger://
 # AI: receipt/fridge scan + recipes. Fill at least one provider (see Configuration).
 AI_PROVIDER=gemini

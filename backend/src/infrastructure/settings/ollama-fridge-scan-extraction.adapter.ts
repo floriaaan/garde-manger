@@ -35,12 +35,7 @@ export class OllamaFridgeScanExtractionAdapter implements FridgeScanExtractionPo
         }),
       })
     } catch (error) {
-      logAiAdapterFailure(
-        'fridge-scan-extraction',
-        'ollama',
-        error,
-        `unreachable at ${this.baseUrl}`,
-      )
+      logAiAdapterFailure('fridge-scan-extraction', 'ollama', error, { url: this.baseUrl })
       throw toAiProviderCallError('ollama', error)
     }
     if (!response.ok) {
@@ -48,7 +43,7 @@ export class OllamaFridgeScanExtractionAdapter implements FridgeScanExtractionPo
         'fridge-scan-extraction',
         'ollama',
         new Error(`HTTP ${response.status}`),
-        await response.text().catch(() => undefined),
+        { status: response.status },
       )
       throw toAiProviderCallError('ollama', { status: response.status })
     }
@@ -58,7 +53,7 @@ export class OllamaFridgeScanExtractionAdapter implements FridgeScanExtractionPo
     try {
       return parseFridgeScanDraftJson(text)
     } catch (error) {
-      logAiAdapterFailure('fridge-scan-extraction', 'ollama', error, text.slice(0, 500))
+      logAiAdapterFailure('fridge-scan-extraction', 'ollama', error, { answer: text })
       throw error
     }
   }

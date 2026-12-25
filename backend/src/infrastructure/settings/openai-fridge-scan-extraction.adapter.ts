@@ -48,7 +48,7 @@ export class OpenAiFridgeScanExtractionAdapter implements FridgeScanExtractionPo
     try {
       return parseFridgeScanDraftJson(text)
     } catch (error) {
-      logAiAdapterFailure('fridge-scan-extraction', 'openai', error, text.slice(0, 500))
+      logAiAdapterFailure('fridge-scan-extraction', 'openai', error, { answer: text })
       throw error
     }
   }

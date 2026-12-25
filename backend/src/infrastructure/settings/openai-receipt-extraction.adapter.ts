@@ -81,7 +81,7 @@ export class OpenAiReceiptExtractionAdapter implements ReceiptExtractionPort {
     try {
       return parseReceiptDraftJson(text)
     } catch (error) {
-      logAiAdapterFailure('receipt-extraction', 'openai', error, text.slice(0, 500))
+      logAiAdapterFailure('receipt-extraction', 'openai', error, { answer: text })
       throw error
     }
   }

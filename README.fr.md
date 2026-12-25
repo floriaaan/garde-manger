@@ -89,7 +89,7 @@ BETTER_AUTH_SECRET=$(openssl rand -base64 32)
 ENCRYPTION_KEY=$(openssl rand -base64 32)
 APP_URL=http://$IP:3333
 NETWORK_URL=http://$IP:3333
-# exp:// = Expo Go, gardemanger:// = l’app installée
+# gardemanger:// = l’app installée, exp:// = Expo Go (retire-le si personne ne l’utilise)
 CORS_ORIGIN=exp://,gardemanger://
 # IA : scan de tickets et du frigo + recettes. Renseigne au moins un fournisseur (voir Configuration).
 AI_PROVIDER=gemini

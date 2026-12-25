@@ -30,7 +30,7 @@ export class GeminiFridgeScanExtractionAdapter implements FridgeScanExtractionPo
     try {
       return parseFridgeScanDraftJson(text)
     } catch (error) {
-      logAiAdapterFailure('fridge-scan-extraction', 'gemini', error, text.slice(0, 500))
+      logAiAdapterFailure('fridge-scan-extraction', 'gemini', error, { answer: text })
       throw error
     }
   }

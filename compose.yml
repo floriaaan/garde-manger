@@ -23,7 +23,8 @@ services:
       timeout: 5s
       retries: 10
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      # This machine only: the backend reaches the database over the internal network.
+      - '${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432'
     networks:
       - internal
 
@@ -50,9 +51,10 @@ services:
       DB_USER: ${POSTGRES_USER:-garde_manger}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-garde_manger}
       DB_DATABASE: ${POSTGRES_DB:-garde_manger}
-      # `exp://` lets Expo Go sign in, `gardemanger://` the installed app:
+      # `gardemanger://` lets the installed app sign in. Add `exp://` only while someone
+      # uses Expo Go: it trusts any project opened in it.
       # better-auth's expo plugin only trusts them by itself in development.
-      CORS_ORIGIN: ${CORS_ORIGIN:-exp://,gardemanger://}
+      CORS_ORIGIN: ${CORS_ORIGIN:-gardemanger://}
       POCKETID_ISSUER_URL: ${POCKETID_ISSUER_URL:-}
       POCKETID_CLIENT_ID: ${POCKETID_CLIENT_ID:-}
       POCKETID_CLIENT_SECRET: ${POCKETID_CLIENT_SECRET:-}

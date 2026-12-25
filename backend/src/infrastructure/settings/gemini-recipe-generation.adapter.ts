@@ -25,7 +25,7 @@ export class GeminiRecipeGenerationAdapter implements RecipeGenerationPort {
     try {
       return parseRecipeDraftsJson(text)
     } catch (error) {
-      logAiAdapterFailure('recipe-generation', 'gemini', error, text.slice(0, 500))
+      logAiAdapterFailure('recipe-generation', 'gemini', error, { answer: text })
       throw error
     }
   }

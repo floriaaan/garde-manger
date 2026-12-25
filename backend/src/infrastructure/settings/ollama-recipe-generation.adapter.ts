@@ -32,16 +32,13 @@ export class OllamaRecipeGenerationAdapter implements RecipeGenerationPort {
         }),
       })
     } catch (error) {
-      logAiAdapterFailure('recipe-generation', 'ollama', error, `unreachable at ${this.baseUrl}`)
+      logAiAdapterFailure('recipe-generation', 'ollama', error, { url: this.baseUrl })
       throw toAiProviderCallError('ollama', error)
     }
     if (!response.ok) {
-      logAiAdapterFailure(
-        'recipe-generation',
-        'ollama',
-        new Error(`HTTP ${response.status}`),
-        await response.text().catch(() => undefined),
-      )
+      logAiAdapterFailure('recipe-generation', 'ollama', new Error(`HTTP ${response.status}`), {
+        status: response.status,
+      })
       throw toAiProviderCallError('ollama', { status: response.status })
     }
 
@@ -50,7 +47,7 @@ export class OllamaRecipeGenerationAdapter implements RecipeGenerationPort {
     try {
       return parseRecipeDraftsJson(text)
     } catch (error) {
-      logAiAdapterFailure('recipe-generation', 'ollama', error, text.slice(0, 500))
+      logAiAdapterFailure('recipe-generation', 'ollama', error, { answer: text })
       throw error
     }
   }

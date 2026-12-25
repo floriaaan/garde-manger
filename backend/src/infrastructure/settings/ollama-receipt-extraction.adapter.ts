@@ -47,16 +47,13 @@ export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
         }),
       })
     } catch (error) {
-      logAiAdapterFailure('receipt-extraction', 'ollama', error, `unreachable at ${this.baseUrl}`)
+      logAiAdapterFailure('receipt-extraction', 'ollama', error, { url: this.baseUrl })
       throw toAiProviderCallError('ollama', error)
     }
     if (!response.ok) {
-      logAiAdapterFailure(
-        'receipt-extraction',
-        'ollama',
-        new Error(`HTTP ${response.status}`),
-        await response.text().catch(() => undefined),
-      )
+      logAiAdapterFailure('receipt-extraction', 'ollama', new Error(`HTTP ${response.status}`), {
+        status: response.status,
+      })
       throw toAiProviderCallError('ollama', { status: response.status })
     }
 
@@ -65,7 +62,7 @@ export class OllamaReceiptExtractionAdapter implements ReceiptExtractionPort {
     try {
       return parseReceiptDraftJson(text)
     } catch (error) {
-      logAiAdapterFailure('receipt-extraction', 'ollama', error, text.slice(0, 500))
+      logAiAdapterFailure('receipt-extraction', 'ollama', error, { answer: text })
       throw error
     }
   }

@@ -35,7 +35,7 @@ export class OpenAiRecipeGenerationAdapter implements RecipeGenerationPort {
     try {
       return parseRecipeDraftsJson(text)
     } catch (error) {
-      logAiAdapterFailure('recipe-generation', 'openai', error, text.slice(0, 500))
+      logAiAdapterFailure('recipe-generation', 'openai', error, { answer: text })
       throw error
     }
   }

@@ -70,8 +70,20 @@ export class StripeBillingAdapter implements BillingPort {
       headers: { ...this.headers(), 'content-type': 'application/x-www-form-urlencoded' },
       body,
     })
-    if (!response.ok)
-      throw new Error(`Stripe ${path} failed: ${response.status} ${await response.text()}`)
+    // Never the response body: Stripe quotes the customer's details in it. Its request
+    // id finds the full error in the Stripe dashboard.
+    if (!response.ok) {
+      logger.error(
+        {
+          'app.operation': `stripe ${path}`,
+          'event.outcome': 'failure',
+          'http.response.status_code': response.status,
+          stripeRequestId: response.headers.get('request-id'),
+        },
+        'stripe request failed',
+      )
+      throw new Error(`Stripe ${path} failed: ${response.status}`)
+    }
     return (await response.json()) as { url: string }
   }
 }
