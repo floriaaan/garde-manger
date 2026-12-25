@@ -16,6 +16,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - Docker Compose: Postgres is only published on the machine itself (`POSTGRES_BIND` to change it), and Expo Go (`exp://`) must now be added to `CORS_ORIGIN` to be allowed.
 - Removing a household member changes the invite code, so the old one no longer lets them back in.
 - The web app opens more than twice as fast: its files are compressed, kept by the browser between visits, and its images are lighter. The home page of the site is half as heavy.
+- The web app loads the password meter and the empty-list animations only on the screens that show them.
 
 ### Fixed
 - The exported web app starts again instead of showing a blank page, and the web image build now fails if that regresses.

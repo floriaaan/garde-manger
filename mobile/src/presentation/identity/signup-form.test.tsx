@@ -10,6 +10,8 @@ import { SignupForm } from './signup-form.js'
 import zxcvbn from 'zxcvbn'
 
 jest.mock('zxcvbn', () => jest.fn(() => ({ score: 2 })))
+// Jest cannot run a native `import()`: the same module, reached by `require`.
+jest.mock('./load-password-estimator.js', () => ({ loadPasswordEstimator: async () => require('zxcvbn') }))
 
 // @testing-library/react-native v14: render() AND fireEvent (press/changeText/
 // scroll) are async by default, both return a Promise — every call below must
@@ -40,7 +42,9 @@ test('a large pasted password has bounded scoring, cannot submit, and is not sil
   await fireEvent.changeText(screen.getByTestId('signup-email'), 'alice@example.com')
   const password = 'long-pasted-password'.repeat(100)
   await fireEvent.changeText(screen.getByTestId('signup-password'), password)
-  expect(zxcvbn).toHaveBeenLastCalledWith(password.slice(0, 100), ['Alice', 'alice@example.com'])
+  // The meter loads with the form: it appears once its dictionary has arrived.
+  await waitFor(() => expect(zxcvbn).toHaveBeenLastCalledWith(password.slice(0, 100), ['Alice', 'alice@example.com']))
+  expect(screen.getByText('Force du mot de passe : Moyen')).toBeTruthy()
   expect(screen.getByTestId('signup-password').props.value).toBe(password)
   expect(screen.getByTestId('signup-submit').props.accessibilityState.disabled).toBe(true)
   await fireEvent.press(screen.getByTestId('signup-submit'))
