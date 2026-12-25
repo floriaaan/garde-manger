@@ -91,7 +91,7 @@ export function createPublicOnlyFetch(
         url,
         {
           method: request.method,
-          headers: request.headers,
+          headers: { 'user-agent': 'garde-manger', ...request.headers },
           signal: request.signal,
           // A pooled socket would skip the lookup, hence the check.
           agent: false,
@@ -109,11 +109,19 @@ export function createPublicOnlyFetch(
           incoming.on('end', () => {
             const status = incoming.statusCode ?? 502
             const bodyless = status === 204 || status === 205 || status === 304
-            done(new Response(bodyless ? null : Buffer.concat(chunks), { status }))
+            // `Response` refuses a status outside 200–599. Thrown from this listener,
+            // that would reach nobody and stop the whole server.
+            try {
+              done(new Response(bodyless ? null : Buffer.concat(chunks), { status }))
+            } catch (error) {
+              fail(error)
+            }
           })
         },
       )
       outgoing.on('error', fail)
+      // A protocol switch (101) ends the connection with no answer and no error.
+      outgoing.on('close', () => fail(new Error('closed without an answer')))
       outgoing.end(request.body)
     })
   }

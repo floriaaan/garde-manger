@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { createServer as createSocketServer } from 'node:net'
 import type { AddressInfo } from 'node:net'
 import { test } from '@japa/runner'
 import { createPublicOnlyFetch } from '#infrastructure/home-assistant/public-only-fetch'
@@ -71,5 +72,27 @@ test.group('Public-only requests', () => {
         'GET /large/api/ Bearer tok',
       ])
     })
+  })
+
+  test('an answer no server should give is a failed request, not a crash', async ({ assert }) => {
+    for (const answer of [
+      'HTTP/1.1 999 X\r\ncontent-length: 0\r\n\r\n',
+      'HTTP/1.1 600 X\r\ncontent-length: 2\r\n\r\n{}',
+      'HTTP/1.1 101 X\r\nupgrade: x\r\nconnection: upgrade\r\n\r\n',
+      'HTTP/1.1 200 OK\r\ncontent-length: 50\r\n\r\n{}',
+      'nonsense\r\n\r\n',
+      '',
+    ]) {
+      const server = createSocketServer((socket) => {
+        socket.on('error', () => {})
+        socket.once('data', () => socket.end(answer))
+      })
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+      const { port } = server.address() as AddressInfo
+      const client = new HttpHomeAssistantClient(createPublicOnlyFetch(() => true, MAX_BYTES))
+      const result = await client.ping({ instanceUrl: `http://127.0.0.1:${port}`, token: 'tok' })
+      server.close()
+      assert.isFalse(result.ok, JSON.stringify(answer))
+    }
   })
 })
