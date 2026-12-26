@@ -51,4 +51,13 @@ test.group('parseFridgeScanDraftJson', () => {
     const badItem = JSON.stringify({ items: [{ name: 'X' }] })
     assert.throws(() => parseFridgeScanDraftJson(badItem), ReceiptExtractionParseError)
   })
+
+  test('drops an unusable line and keeps quantities importable', ({ assert }) => {
+    const items = [{ name: 'X' }, { name: 'Lait', quantity: 0.5, unit: 'L', location: 'fridge' }]
+    const draft = parseFridgeScanDraftJson(JSON.stringify({ items }))
+    assert.deepEqual(
+      draft.items.map((item) => [item.name, item.quantity, item.unit]),
+      [['Lait', 500, 'ml']],
+    )
+  })
 })

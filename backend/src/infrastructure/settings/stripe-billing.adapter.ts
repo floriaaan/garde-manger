@@ -42,6 +42,7 @@ export class StripeBillingAdapter implements BillingPort {
   }
 
   async cancelSubscription(subscriptionId: string): Promise<void> {
+    const startedAt = performance.now()
     try {
       const response = await fetch(
         `${STRIPE_API}/subscriptions/${encodeURIComponent(subscriptionId)}`,
@@ -50,9 +51,33 @@ export class StripeBillingAdapter implements BillingPort {
           headers: this.headers(),
         },
       )
-      if (!response.ok) throw new Error(`Stripe ${response.status}`)
+      // 404: it was already stopped, there is nothing left to charge.
+      if (!response.ok && response.status !== 404) {
+        throw Object.assign(new Error(`Stripe ${response.status}`), { status: response.status })
+      }
+      logger.info(
+        {
+          'app.operation': 'stripe.cancel_subscription',
+          'event.outcome': 'success',
+          'http.response.status_code': response.status,
+          subscriptionId,
+          durationMs: Math.round(performance.now() - startedAt),
+        },
+        'stripe.cancel_subscription_completed',
+      )
     } catch (error) {
-      logger.warn({ err: error, subscriptionId }, 'stripe.cancel_subscription_failed')
+      // Someone keeps being charged for nothing until this is cancelled by hand in Stripe.
+      logger.error(
+        {
+          'app.operation': 'stripe.cancel_subscription',
+          'event.outcome': 'failure',
+          'http.response.status_code': (error as { status?: number }).status,
+          err: error,
+          subscriptionId,
+          durationMs: Math.round(performance.now() - startedAt),
+        },
+        'stripe.cancel_subscription_failed',
+      )
     }
   }
 
@@ -70,8 +95,20 @@ export class StripeBillingAdapter implements BillingPort {
       headers: { ...this.headers(), 'content-type': 'application/x-www-form-urlencoded' },
       body,
     })
-    if (!response.ok)
-      throw new Error(`Stripe ${path} failed: ${response.status} ${await response.text()}`)
+    // Never the response body: Stripe quotes the customer's details in it. Its request
+    // id finds the full error in the Stripe dashboard.
+    if (!response.ok) {
+      logger.error(
+        {
+          'app.operation': `stripe ${path}`,
+          'event.outcome': 'failure',
+          'http.response.status_code': response.status,
+          stripeRequestId: response.headers.get('request-id'),
+        },
+        'stripe request failed',
+      )
+      throw new Error(`Stripe ${path} failed: ${response.status}`)
+    }
     return (await response.json()) as { url: string }
   }
 }

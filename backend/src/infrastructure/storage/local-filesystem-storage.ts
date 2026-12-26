@@ -1,5 +1,5 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname, join, sep } from 'node:path'
 import type { StorageService, StoredFile } from '#domain/shared/interfaces/storage.interface'
 
 /**
@@ -40,5 +40,14 @@ export class LocalFilesystemStorage implements StorageService {
     const filePath = this.resolve(key)
     await rm(filePath, { force: true })
     await rm(`${filePath}.meta.json`, { force: true })
+  }
+
+  async deleteFolder(folder: string): Promise<void> {
+    const path = this.resolve(folder)
+    // A blank or climbing name must never reach the root, or anything above it.
+    if (!path.startsWith(join(this.root, sep)) || path === join(this.root, sep)) {
+      throw new Error('Refusing to delete outside the storage root')
+    }
+    await rm(path, { recursive: true, force: true })
   }
 }

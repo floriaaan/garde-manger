@@ -11,6 +11,9 @@ export interface ShoppingItemRepository {
   save(item: ShoppingItem): Promise<void>
   /** Atomic update only; never inserts a deleted row. */
   saveIfUnchanged(entity: ShoppingItem, updatedAt: Date): Promise<boolean>
+  /** Writes a Home Assistant sync result, bookmark included, unless someone edited
+   * or deleted the item since `readAt`: their change wins, the next sync sends it. */
+  saveSynced(entity: ShoppingItem, readAt: Date): Promise<boolean>
   delete(id: string): Promise<void>
   /** Resets `ha_uid`/`ha_synced_at` to null for every item in the household —
    * used by `UnlinkHomeAssistant` (Task 12) so a stale uid never survives a

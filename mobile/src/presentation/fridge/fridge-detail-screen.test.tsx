@@ -44,7 +44,7 @@ test('finishing and restocking records the outcome after saving the chosen shopp
   await waitFor(() => expect(screen.getByTestId('restock-confirm').props.accessibilityState.disabled).toBe(false))
   await fireEvent.changeText(screen.getByTestId('restock-amount'), '3')
   await fireEvent.press(screen.getByTestId('restock-confirm'))
-  await waitFor(() => expect(screen.getByTestId('fridge-detail-gone')).toHaveTextContent('Produit terminé et prévu'))
+  await waitFor(() => expect(screen.getByTestId('fridge-detail-gone')).toHaveTextContent('Produit terminé et prévu dans la liste de courses du foyer.'))
   expect(await connector.getProduct('fake-product-1')).toBeNull()
   expect(connector.outcomes.at(-1)).toMatchObject({ productId: 'fake-product-1', kind: 'consumed' })
   expect((await connector.getShoppingItems()).find((item) => item.id === 'fake-item-1')?.quantity.amount).toBe(3)

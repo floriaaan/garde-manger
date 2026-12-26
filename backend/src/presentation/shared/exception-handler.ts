@@ -77,8 +77,13 @@ export class HttpExceptionHandler extends BaseExceptionHandler {
           ? statusCode
           : 500
 
+    // The message of an unexpected error can quote a query, a path or a host: it stays
+    // in the logs, found from the `x-request-id` header the client already has.
     ctx.response.status(status).send({
-      error: { type: error.code ?? 'internal_error', message: error.message },
+      error:
+        status >= 500
+          ? { type: 'internal_error', message: 'Une erreur est survenue sur le serveur.' }
+          : { type: error.code ?? 'internal_error', message: error.message },
     })
   }
 

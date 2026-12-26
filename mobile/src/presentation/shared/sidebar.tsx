@@ -13,7 +13,7 @@ import { pointerCursor, useHoverPress } from './hover.js'
 import type { SoftPalette } from '../dashboard/soft-palette.js'
 import { ChefHatIcon, HomeIcon, PackageIcon, ScanLineIcon, SettingsIcon, ShoppingCartIcon } from '../dashboard/dashboard-icons.js'
 
-const mascotIllustration = require('../../../assets/mascot.png')
+const mascotIllustration = require('../../../assets/mascot-900.webp')
 
 export type SidebarSection = 'accueil' | 'frigo' | 'recettes' | 'courses'
 

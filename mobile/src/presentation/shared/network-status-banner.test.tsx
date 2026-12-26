@@ -266,6 +266,7 @@ test('announces native phase transitions rather than every remaining-action coun
   const originalOS = Platform.OS
   Platform.OS = 'ios'
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {})
+  announce.mockClear() // React Native's own Jest mock: it still holds the calls of the tests above.
   jest.mocked(useConnectivity).mockReturnValue(true)
   let finishFirst!: () => void
   let finishSecond!: () => void

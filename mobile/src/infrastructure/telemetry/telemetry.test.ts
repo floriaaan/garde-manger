@@ -10,10 +10,18 @@ jest.mock('../auth/auth-client.js', () => ({
 const originalFetch = globalThis.fetch
 const originalEnv = { ...process.env }
 
-afterEach(() => {
+let loaded: { shutdown: () => void } | null = null
+
+// The export timer outlives its test, and even this file: left running, it fails
+// whichever suite the same worker is on when it fires.
+afterEach(async () => {
+  globalThis.fetch = jest.fn().mockResolvedValue({ status: 204, ok: true }) as unknown as typeof fetch
+  loaded?.shutdown()
+  loaded = null
+  jest.useRealTimers()
+  await new Promise<void>((resolve) => setImmediate(() => resolve())) // The last export, started by the shutdown.
   globalThis.fetch = originalFetch
   process.env = { ...originalEnv }
-  jest.useRealTimers()
 })
 
 /**
@@ -28,6 +36,7 @@ function loadModules(enabled: boolean) {
   process.env.EXPO_PUBLIC_TELEMETRY_ENABLED = enabled ? 'true' : 'false'
   const { telemetry } = require('./telemetry.js') as typeof import('./telemetry.js')
   const { apiFetch } = require('../http/http-client.js') as typeof import('../http/http-client.js')
+  loaded = telemetry
   return { telemetry, apiFetch }
 }
 

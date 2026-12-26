@@ -17,3 +17,14 @@ test('quota and unconfigured provider are not retryable and say what to do', () 
   const other = makeJob({ status: 'failed', error: { type: 'timeout', message: 'x' } })
   expect(isRetryable(other)).toBe(true)
 })
+
+test.each(['provider_busy', 'provider_rejected', 'ai_timeout', 'no_recipe_found'])(
+  '%s says what happened, never the raw server text, and can be tried again',
+  (type) => {
+    const job = makeJob({ status: 'failed', error: { type, message: 'raw server text' } })
+    const generic = failureMessage(makeJob({ status: 'failed', error: { type: 'extraction_failed', message: 'x' } }))
+    expect(failureMessage(job)).not.toBe(generic)
+    expect(failureMessage(job)).not.toContain('raw server text')
+    expect(isRetryable(job)).toBe(true)
+  },
+)

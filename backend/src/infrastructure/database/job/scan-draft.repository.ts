@@ -39,6 +39,7 @@ function toDomain(row: ScanDraftRow): ScanDraft {
   }
 }
 
+/** A spent draft stays spent: a run that ends after the import must not bring it back. */
 export async function insertOrReplaceDraft(
   draft: ScanDraft,
   trx?: TransactionClientContract,
@@ -48,7 +49,8 @@ export async function insertOrReplaceDraft(
      values (?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?)
      on conflict (id) do update set
        payload = excluded.payload, image_keys = excluded.image_keys,
-       status = excluded.status, expires_at = excluded.expires_at`,
+       status = excluded.status, expires_at = excluded.expires_at
+     where scan_draft.status = 'pending'`,
     [
       draft.id,
       draft.householdId,
@@ -85,6 +87,15 @@ export class LucidScanDraftRepository implements ScanDraftRepository {
 
   async save(draft: ScanDraft): Promise<void> {
     await insertOrReplaceDraft(draft)
+  }
+
+  async discard(id: string): Promise<boolean> {
+    const discarded = await db
+      .from('scan_draft')
+      .where('id', id)
+      .where('status', 'pending')
+      .update({ status: 'discarded' })
+    return Number(discarded) > 0
   }
 
   async listPurgeable(now: Date): Promise<ScanDraft[]> {

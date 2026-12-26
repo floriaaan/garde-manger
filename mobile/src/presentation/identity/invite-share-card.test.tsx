@@ -48,7 +48,7 @@ test('a share-sheet failure records telemetry and shows the failure hint', async
       <Harness onFeedback={onFeedback} />
     </ThemeProvider>,
   )
-  fireEvent.press(screen.getByTestId('household-invite-share'))
+  await fireEvent.press(screen.getByTestId('household-invite-share'))
 
   await waitFor(() => expect(onFeedback).toHaveBeenCalledWith('Le partage n’a pas pu s’ouvrir.'))
   expect(spy).toHaveBeenCalledWith(
@@ -68,7 +68,7 @@ test('a clipboard write failure records telemetry and shows the failure hint', a
       <Harness onFeedback={onFeedback} />
     </ThemeProvider>,
   )
-  fireEvent.press(screen.getByTestId('household-invite-copy'))
+  await fireEvent.press(screen.getByTestId('household-invite-copy'))
 
   await waitFor(() => expect(onFeedback).toHaveBeenCalledWith('Impossible de copier le code.'))
   expect(spy).toHaveBeenCalledWith(

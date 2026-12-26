@@ -10,11 +10,13 @@ import {
   ReceiptExtractionParseError,
   ReceiptExtractionUnsupportedFormatError,
 } from '#domain/receipt/receipt-extraction.errors'
+import { AiProviderCallError } from '#domain/settings/ai-provider-call.error'
+import type { AiProviderFailureReason } from '#domain/settings/ai-provider-call.error'
 import { Result } from '#domain/shared/result'
 import type { Result as ResultType } from '#domain/shared/result'
 
 export type ScanReceiptError =
-  'provider_not_configured' | 'extraction_failed' | 'unsupported_format'
+  'provider_not_configured' | 'extraction_failed' | 'unsupported_format' | AiProviderFailureReason
 
 export class ScanReceipt implements UseCase<
   { image: ReceiptFile; language?: AiLanguage },
@@ -34,6 +36,7 @@ export class ScanReceipt implements UseCase<
         return Result.err('provider_not_configured')
       if (error instanceof ReceiptExtractionUnsupportedFormatError)
         return Result.err('unsupported_format')
+      if (error instanceof AiProviderCallError) return Result.err(error.reason)
       if (error instanceof ReceiptExtractionParseError) return Result.err('extraction_failed')
       throw error
     }

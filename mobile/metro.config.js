@@ -15,8 +15,17 @@ const config = getDefaultConfig(__dirname)
 // extension so Metro's normal source-extension resolution (`.tsx`, `.ts`,
 // `.js`, …) finds the real file.
 const { resolver: { resolveRequest: defaultResolveRequest } = {} } = config
+// Only for this app's own sources: a package means the exact file it names.
+// `merge-options/index.mjs` re-exports `./index.js`; without its extension
+// that specifier resolves back to `index.mjs`, which then imports itself and
+// crashes the web app at startup.
+const isPackageFile = (file) => /[\\/]node_modules[\\/]/.test(file)
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-  if (/^[./]/.test(moduleName) && moduleName.endsWith('.js')) {
+  if (
+    /^[./]/.test(moduleName) &&
+    moduleName.endsWith('.js') &&
+    !isPackageFile(context.originModulePath)
+  ) {
     try {
       return (defaultResolveRequest ?? context.resolveRequest)(
         context,

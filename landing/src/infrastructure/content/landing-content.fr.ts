@@ -15,11 +15,11 @@ export const landingContentFr: LandingContent = {
       'Garde-manger tient l’inventaire du frigo de tout le foyer, prévient avant les dates et propose quoi cuisiner avec ce qui reste. Disponible sur le web et sur Android via Google Play ; iOS est accessible en bêta via TestFlight.',
     screenshots: [
       {
-        src: '/screenshots/accueil.jpg',
+        src: '/screenshots/accueil.webp',
         alt: 'Accueil de Garde-manger : 5 produits à cuisiner en premier, les compteurs de la semaine et la liste des produits à consommer en premier.',
       },
       {
-        src: '/screenshots/recettes.jpg',
+        src: '/screenshots/recettes.webp',
         alt: 'Écran Recettes : une poêlée poulet-épinards proposée pour ce soir avec 2 ingrédients sur 3 déjà chez toi.',
       },
     ],

@@ -98,6 +98,19 @@ test.group('household: create, join, manage members', () => {
 
     const memberSession = await client.get('/api/households/mine').headers({ cookie: memberCookie })
     memberSession.assertBodyContains({ household: null })
+
+    const back = await client
+      .post('/api/households/join')
+      .headers({ cookie: memberCookie })
+      .json({ inviteCode })
+    back.assertStatus(404)
+    const household = await client.get('/api/households/mine').headers({ cookie: ownerCookie })
+    const { inviteCode: newCode } = household.body().household
+    const invitedAgain = await client
+      .post('/api/households/join')
+      .headers({ cookie: memberCookie })
+      .json({ inviteCode: newCode })
+    invitedAgain.assertStatus(200)
   })
 
   test('owner cannot leave, must delete', async ({ client }) => {

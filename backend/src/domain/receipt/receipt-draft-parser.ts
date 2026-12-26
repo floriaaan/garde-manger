@@ -1,5 +1,6 @@
 import type { ReceiptDraft, ReceiptDraftItem } from './receipt-draft.js'
 import { ReceiptExtractionParseError } from './receipt-extraction.errors.js'
+import { extractJsonBlock, readNumber, readQuantity, readShelfLife } from '../shared/ai-answer.js'
 
 interface RawReceiptDraft {
   storeName?: unknown
@@ -8,72 +9,73 @@ interface RawReceiptDraft {
   items?: unknown
 }
 
-/** Models sometimes wrap JSON in a ```json fenced block despite instructions — strip it. */
-function extractJsonBlock(text: string): string {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/)
-  // noUncheckedIndexedAccess doesn't know group 1 is guaranteed once the
-  // regex (which has exactly one capture group) matches at all.
-  return fenced?.[1] ? fenced[1].trim() : text.trim()
+const DAY_MS = 86_400_000
+
+/** `null` for a line the member could not import anyway: no name, no usable quantity. */
+function parseItem(item: unknown): ReceiptDraftItem | null {
+  if (typeof item !== 'object' || item === null) return null
+  const record = item as Record<string, unknown>
+  const measured = readQuantity(record.quantity, record.unit)
+  if (typeof record.name !== 'string' || record.name.trim().length === 0 || !measured) return null
+  const price = readNumber(record.price)
+  return {
+    name: record.name.trim(),
+    ...measured,
+    category: typeof record.category === 'string' ? record.category : null,
+    // A free or discounted line has no price worth keeping: imports only accept a positive one.
+    price: price !== null && price > 0 ? price : null,
+    expiresInDays: readShelfLife(record.expiresInDays),
+  }
 }
 
-function parseItem(item: unknown, index: number): ReceiptDraftItem {
-  if (typeof item !== 'object' || item === null) {
-    throw new ReceiptExtractionParseError(`item ${index} is not an object`)
-  }
-  const record = item as Record<string, unknown>
-  if (
-    typeof record.name !== 'string' ||
-    typeof record.quantity !== 'number' ||
-    typeof record.unit !== 'string'
-  ) {
-    throw new ReceiptExtractionParseError(`item ${index} is missing required fields`)
-  }
-  return {
-    name: record.name,
-    quantity: record.quantity,
-    unit: record.unit,
-    category: typeof record.category === 'string' ? record.category : null,
-    price: typeof record.price === 'number' ? record.price : null,
-    // Defensive floor/bound, not just a type check: a model hallucinating a
-    // negative or fractional-day answer is worse than no answer at all, and
-    // silently trusting it would write a wrong expiry no one asked to
-    // approve — the item still renders with an empty date instead.
-    expiresInDays:
-      typeof record.expiresInDays === 'number' &&
-      Number.isFinite(record.expiresInDays) &&
-      record.expiresInDays >= 0
-        ? Math.round(record.expiresInDays)
-        : null,
-  }
+/** The purchase date as printed, or the day of the scan when it is unreadable or in the future. */
+function parsePurchaseDate(value: unknown, now: Date): Date {
+  if (typeof value !== 'string') return now
+  // `new Date('05/08/2026')` reads the American month first.
+  const french = value.trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/)
+  const date = french
+    ? new Date(Date.UTC(Number(french[3]), Number(french[2]) - 1, Number(french[1])))
+    : new Date(value)
+  const time = date.getTime()
+  return Number.isNaN(time) || time > now.getTime() + DAY_MS ? now : date
+}
+
+function parseTotal(value: unknown, items: ReceiptDraftItem[]): number {
+  const printed = readNumber(value)
+  if (printed !== null && printed > 0) return printed
+  const cents = items.reduce((sum, item) => sum + Math.round((item.price ?? 0) * 100), 0)
+  return cents / 100
 }
 
 /**
  * Turns a vision model's raw text response into a validated `ReceiptDraft`
  * — shared by all three `ReceiptExtractionPort` adapters (Task 9), so the
  * extraction prompt's contract is validated in exactly one place.
+ *
+ * Everything here is reviewed by the member before it is imported, so one
+ * unreadable field must not cost them the whole receipt. Only an answer with
+ * nothing usable in it is a failure.
  */
-export function parseReceiptDraftJson(text: string): ReceiptDraft {
-  const jsonText = extractJsonBlock(text)
-  let raw: RawReceiptDraft
+export function parseReceiptDraftJson(text: string, now: Date = new Date()): ReceiptDraft {
+  let raw: RawReceiptDraft | null
   try {
-    raw = JSON.parse(jsonText)
+    raw = JSON.parse(extractJsonBlock(text))
   } catch {
     throw new ReceiptExtractionParseError('AI response was not valid JSON')
   }
 
-  if (
-    typeof raw.storeName !== 'string' ||
-    typeof raw.scannedAt !== 'string' ||
-    typeof raw.totalAmount !== 'number' ||
-    !Array.isArray(raw.items)
-  ) {
+  if (!Array.isArray(raw?.items)) {
     throw new ReceiptExtractionParseError('AI response is missing required receipt fields')
+  }
+  const items = raw.items.map(parseItem).filter((item) => item !== null)
+  if (items.length === 0 && raw.items.length > 0) {
+    throw new ReceiptExtractionParseError('AI response has no usable receipt line')
   }
 
   return {
-    storeName: raw.storeName,
-    scannedAt: new Date(raw.scannedAt),
-    totalAmount: raw.totalAmount,
-    items: raw.items.map(parseItem),
+    storeName: typeof raw.storeName === 'string' ? raw.storeName.trim().slice(0, 120) : '',
+    scannedAt: parsePurchaseDate(raw.scannedAt, now),
+    totalAmount: parseTotal(raw.totalAmount, items),
+    items,
   }
 }

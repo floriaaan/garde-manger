@@ -40,7 +40,7 @@ test('capturing a photo navigates to the review screen with its uri', async () =
   )
 
   await act(async () => {
-    fireEvent.press(screen.getByTestId('receipt-scanner-capture'))
+    await fireEvent.press(screen.getByTestId('receipt-scanner-capture'))
   })
 
   expect(router.replace).toHaveBeenCalledWith({
@@ -58,7 +58,7 @@ test('picking a photo from the gallery navigates to the review screen with its u
   )
 
   await act(async () => {
-    fireEvent.press(screen.getByTestId('receipt-scanner-gallery'))
+    await fireEvent.press(screen.getByTestId('receipt-scanner-gallery'))
   })
 
   expect(router.replace).toHaveBeenCalledWith({
@@ -76,7 +76,7 @@ test('canceling the gallery picker does not navigate', async () => {
   )
 
   await act(async () => {
-    fireEvent.press(screen.getByTestId('receipt-scanner-gallery'))
+    await fireEvent.press(screen.getByTestId('receipt-scanner-gallery'))
   })
 
   expect(router.replace).not.toHaveBeenCalled()

@@ -140,8 +140,8 @@ const potOfFoodIllustration = require('../../../assets/illustrations/pot-of-food
 const shoppingCartIllustration = require('../../../assets/illustrations/shopping-cart-3d.png') as ImageSourcePropType
 const chartIncreasingIllustration = require('../../../assets/illustrations/chart-increasing-3d.png') as ImageSourcePropType
 const receiptIllustration = require('../../../assets/illustrations/receipt-3d.png') as ImageSourcePropType
-const mascotIllustration = require('../../../assets/mascot.png') as ImageSourcePropType
-const mascotGold = require('../../../assets/mascot-gold.png') as ImageSourcePropType
+const mascotIllustration = require('../../../assets/mascot-900.webp') as ImageSourcePropType
+const mascotGold = require('../../../assets/mascot-gold-900.webp') as ImageSourcePropType
 
 /** Rows shown in the "À consommer en premier" preview before "Voir tout" takes over. */
 const PREVIEW_COUNT = 4

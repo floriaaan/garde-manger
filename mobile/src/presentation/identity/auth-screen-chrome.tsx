@@ -66,7 +66,7 @@ export function AuthGardenHero({ compact = false, title, subtitle }: { compact?:
           </NativeText>
         ) : null}
       </View>
-      <Image source={require('../../../assets/mascot.png')} accessible={false} style={{ alignSelf: 'flex-end', marginRight: 12, marginTop: compact ? 6 : 0, width: imageHeight, height: imageHeight }} resizeMode="contain" />
+      <Image source={require('../../../assets/mascot-900.webp')} accessible={false} style={{ alignSelf: 'flex-end', marginRight: 12, marginTop: compact ? 6 : 0, width: imageHeight, height: imageHeight }} resizeMode="contain" />
     </View>
   )
 }

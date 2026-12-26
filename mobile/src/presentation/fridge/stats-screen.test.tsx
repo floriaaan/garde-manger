@@ -27,7 +27,7 @@ function renderStatsScreen(connector = new FakeFridgeConnector()) {
 }
 
 test('renders the mascot coach card and stat metrics when data is available', async () => {
-  renderStatsScreen()
+  await renderStatsScreen()
 
   await waitFor(() => expect(screen.getByText('Statistiques')).toBeTruthy())
   await waitFor(() => expect(screen.getByTestId('stats-consumed-count')).toBeTruthy())
@@ -39,10 +39,10 @@ test('renders the mascot coach card and stat metrics when data is available', as
 })
 
 test('switching periods triggers query update', async () => {
-  renderStatsScreen()
+  await renderStatsScreen()
 
   await waitFor(() => expect(screen.getByTestId('stats-period-7')).toBeTruthy())
-  fireEvent.press(screen.getByTestId('stats-period-7'))
+  await fireEvent.press(screen.getByTestId('stats-period-7'))
   await waitFor(() => expect(screen.getByTestId('stats-trend-chart')).toBeTruthy())
 })
 
@@ -53,7 +53,7 @@ test('renders the playful empty state when no products have exited', async () =>
   // reassigning the property.
   emptyConnector.outcomes.splice(0, emptyConnector.outcomes.length)
 
-  renderStatsScreen(emptyConnector)
+  await renderStatsScreen(emptyConnector)
 
   await waitFor(() => expect(screen.getByTestId('stats-empty')).toBeTruthy())
   expect(screen.getByText('Ton frigo fait la sieste 💤')).toBeTruthy()

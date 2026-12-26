@@ -3,7 +3,7 @@
  * opens in a browser (docs/adr/0015). No card data ever transits this backend.
  */
 export interface BillingPort {
-  /** Stripe Checkout URL for the AI plan. `customerId` reuses the household's existing Stripe customer, if any. */
+  /** Stripe Checkout URL for the AI plan. `customerId` reuses the payer's own Stripe customer, if any. */
   createCheckoutUrl(params: {
     householdId: string
     payerUserId: string

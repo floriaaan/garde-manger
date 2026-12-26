@@ -35,6 +35,8 @@ export default class ShoppingItemModel extends BaseModel {
   @column.dateTime({ columnName: 'created_at', autoCreate: true })
   declare createdAt: DateTime
 
-  @column.dateTime({ columnName: 'updated_at', autoCreate: true, autoUpdate: true })
+  // Set by the entity, never by the ORM: the Home Assistant sync compares it with
+  // `ha_synced_at` to tell a person's edit from its own bookkeeping.
+  @column.dateTime({ columnName: 'updated_at' })
   declare updatedAt: DateTime
 }

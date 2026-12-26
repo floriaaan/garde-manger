@@ -26,7 +26,7 @@ import type { SoftPalette } from '../dashboard/soft-palette.js'
 import { ChefHatIcon, CircleXIcon, SparklesIcon, TrendingUpIcon, WalletIcon } from '../dashboard/dashboard-icons.js'
 import { useProductOutcomeStatsQuery } from '../../application/fridge/product-outcome-stats.query.js'
 
-const mascotIllustration = require('../../../assets/mascot.png') as ImageSourcePropType
+const mascotIllustration = require('../../../assets/mascot-900.webp') as ImageSourcePropType
 
 /** `undefined` days = "Tout", the same convention `getExpiringSoonProducts`'s optional `days` already uses. */
 type PeriodOption = { label: string; days: number | undefined; testID: string }

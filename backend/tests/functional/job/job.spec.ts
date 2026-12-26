@@ -1,4 +1,7 @@
+import { readdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { insertOrReplaceDraft } from '#infrastructure/database/job/scan-draft.repository'
 
@@ -89,6 +92,76 @@ test.group('job: enqueue, read, retry, dismiss, drafts', (group) => {
     const cookie = await signUpWithHousehold(client, 'job-nofile@example.com')
     const response = await client.post('/api/jobs/receipt-scan').headers({ cookie })
     response.assertStatus(422)
+    const list = await client.get('/api/jobs').headers({ cookie })
+    assert.lengthOf(list.body().jobs, 0)
+  })
+
+  test('an upload reaches storage intact and leaves nothing in the temp folder', async ({
+    client,
+    assert,
+  }) => {
+    const cookie = await signUpWithHousehold(client, 'job-tmp@example.com')
+    const before = await readdir(tmpdir())
+    const anonymous = await client
+      .post('/api/jobs/receipt-scan')
+      .file('image', fakePngBytes, { filename: 'ticket.png' })
+    const accepted = await enqueueReceipt(client, cookie)
+    assert.deepEqual(await readdir(tmpdir()), before)
+
+    anonymous.assertStatus(401)
+    accepted.assertStatus(202)
+    const row = await db.from('ai_job').where('id', accepted.body().job.id).firstOrFail()
+    const storage = await app.container.make('shared.storage')
+    const stored = await storage.read(row.input.imageKeys[0])
+    assert.isTrue(stored?.buffer.equals(fakePngBytes))
+    assert.equal(stored?.contentType, 'image/png')
+  })
+
+  test('five photos of nearly 10 MB each go through, a heavier upload is cut', async ({
+    client,
+    assert,
+  }) => {
+    const cookie = await signUpWithHousehold(client, 'job-heavy@example.com')
+    const heavy = Buffer.concat([fakePngBytes, Buffer.alloc(9.9 * 1024 * 1024)])
+    const send = (count: number) => {
+      const request = client.post('/api/jobs/fridge-scan').headers({ cookie })
+      for (let i = 0; i < count; i++) request.file('images', heavy, { filename: 'photo.png' })
+      return request
+    }
+    const accepted = await send(5)
+    accepted.assertStatus(202)
+    assert.equal(accepted.body().job.progress.total, 5)
+    const refused = await send(6)
+    refused.assertStatus(413)
+    refused.assertBodyContains({ error: { type: 'photo_too_large' } })
+  })
+
+  test('too many, too large or disguised photos are refused as a whole', async ({
+    client,
+    assert,
+  }) => {
+    const cookie = await signUpWithHousehold(client, 'job-refused@example.com')
+    const tooLarge = Buffer.concat([fakePngBytes, Buffer.alloc(10 * 1024 * 1024 + 1)])
+    const cases = [
+      {
+        photos: Array.from({ length: 6 }, () => fakePngBytes),
+        status: 422,
+        type: 'extraction_failed',
+      },
+      { photos: [fakePngBytes, tooLarge], status: 413, type: 'photo_too_large' },
+      {
+        photos: [fakePngBytes, Buffer.from('just some text, whatever its name says')],
+        status: 422,
+        type: 'photo_unsupported',
+      },
+    ]
+    for (const { photos, status, type } of cases) {
+      const request = client.post('/api/jobs/fridge-scan').headers({ cookie })
+      for (const photo of photos) request.file('images', photo, { filename: 'photo.png' })
+      const response = await request
+      response.assertStatus(status)
+      response.assertBodyContains({ error: { type } })
+    }
     const list = await client.get('/api/jobs').headers({ cookie })
     assert.lengthOf(list.body().jobs, 0)
   })
@@ -202,6 +275,18 @@ test.group('job: enqueue, read, retry, dismiss, drafts', (group) => {
 
     const after = await client.get('/api/scan-drafts').headers({ cookie })
     assert.lengthOf(after.body().drafts, 0)
+
+    // Missing photos can no longer be added to a scan once it is in the fridge.
+    await db
+      .from('ai_job')
+      .where('id', jobId)
+      .update({
+        status: 'succeeded',
+        result: { draftId: 'draft-1' },
+        progress: { total: 2, done: 1, failed: [1] },
+      })
+    const retry = await client.post(`/api/jobs/${jobId}/retry`).headers({ cookie })
+    retry.assertStatus(409)
   })
 })
 

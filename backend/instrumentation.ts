@@ -148,7 +148,9 @@ if (enabled) {
         // Lucid (knex) and better-auth (kysely) both sit on `pg`.
         // `enhancedDatabaseReporting` stays off: it would attach bound query
         // parameters — i.e. user data — to every span.
-        new PgInstrumentation({ enhancedDatabaseReporting: false }),
+        // `requireParentSpan`: the job worker polls the table all day long; a
+        // query outside any request or job would be a trace of its own.
+        new PgInstrumentation({ enhancedDatabaseReporting: false, requireParentSpan: true }),
         // Injects trace_id/span_id into every AdonisJS log line and mirrors
         // the line to the OTLP logs pipeline. stdout logging is untouched,
         // so `docker logs` keeps working when the collector is down.

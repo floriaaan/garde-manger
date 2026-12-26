@@ -22,7 +22,7 @@ async function tripleTap() {
     </ThemeProvider>,
   )
   const logo = screen.getByText('GARDE-MANGER')
-  for (let i = 0; i < 3; i++) fireEvent.press(logo)
+  for (let i = 0; i < 3; i++) await fireEvent.press(logo)
 }
 
 test('a dev build opens the debug screen', async () => {

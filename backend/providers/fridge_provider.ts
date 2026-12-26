@@ -77,7 +77,7 @@ export default class FridgeProvider {
     this.app.container.bind('fridge.importProducts', async (resolver) => {
       const { ImportProducts } = await import('#application/fridge/import-products.use-case')
       return new ImportProducts(
-        await resolver.make('fridge.products'),
+        await resolver.make('job.scanImports'),
         await resolver.make('shared.idGenerator'),
         await resolver.make('shared.clock'),
       )

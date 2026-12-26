@@ -94,7 +94,12 @@ export class FakeShoppingItemRepository implements ShoppingItemRepository {
       : null
   }
   async findByHousehold(householdId: string) {
-    return [...this.items.values()].filter((item) => item.householdId === householdId)
+    // Copies, as a database gives: changing one is not saving it.
+    const ids = [...this.items.values()].filter((i) => i.householdId === householdId)
+    return Promise.all(ids.map(async (item) => (await this.findById(item.id))!))
+  }
+  async saveSynced(entity: ShoppingItem, readAt: Date) {
+    return this.saveIfUnchanged(entity, readAt)
   }
   async save(item: ShoppingItem) {
     this.items.set(item.id, item)

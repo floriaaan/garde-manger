@@ -26,6 +26,9 @@ export class FakeShoppingItemRepository implements ShoppingItemRepository {
   async save(item: ShoppingItem) {
     this.items.set(item.id, item)
   }
+  async saveSynced(entity: ShoppingItem, readAt: Date) {
+    return this.saveIfUnchanged(entity, readAt)
+  }
   async saveIfUnchanged(entity: ShoppingItem, updatedAt: Date) {
     if (this.items.get(entity.id)?.updatedAt.getTime() !== updatedAt.getTime()) return false
     await this.save(entity)

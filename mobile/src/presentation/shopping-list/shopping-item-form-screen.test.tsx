@@ -70,7 +70,7 @@ test('edit mode pre-fills the form from the cached shopping-items list', async (
   const items = await connector.getShoppingItems()
   queryClient.setQueryData(['shopping-items'], items)
 
-  render(
+  await render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ConnectorProvider connector={connector}>
@@ -93,7 +93,7 @@ test('submitting an edit form calls updateShoppingItem with the patched fields',
   queryClient.setQueryData(['shopping-items'], items)
   const onSuccess = jest.fn()
 
-  render(
+  await render(
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ConnectorProvider connector={connector}>

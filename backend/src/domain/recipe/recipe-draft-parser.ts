@@ -1,5 +1,9 @@
 import type { RecipeDraft, RecipeDraftIngredient } from './recipe-draft.js'
-import { RecipeGenerationParseError } from './recipe-generation.errors.js'
+import {
+  RecipeGenerationEmptyError,
+  RecipeGenerationParseError,
+} from './recipe-generation.errors.js'
+import { extractJsonBlock } from '../shared/ai-answer.js'
 
 interface RawRecipeDraft {
   title?: unknown
@@ -8,12 +12,6 @@ interface RawRecipeDraft {
   preparationTime?: unknown
   tags?: unknown
   ingredients?: unknown
-}
-
-/** Models sometimes wrap JSON in a ```json fenced block despite instructions — strip it. */
-function extractJsonBlock(text: string): string {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/)
-  return fenced?.[1] ? fenced[1].trim() : text.trim()
 }
 
 function parseIngredient(
@@ -103,7 +101,7 @@ export function parseRecipeDraftsJson(text: string): RecipeDraft[] {
     throw new RecipeGenerationParseError('AI response is not a JSON array of recipes')
   }
   if (raw.length === 0) {
-    throw new RecipeGenerationParseError('AI response contained no recipes')
+    throw new RecipeGenerationEmptyError('AI response contained no recipes')
   }
 
   return raw.map(parseDraft)

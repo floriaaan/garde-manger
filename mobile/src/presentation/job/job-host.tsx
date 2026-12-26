@@ -36,7 +36,8 @@ export function JobHost() {
       if (job.status === 'succeeded') celebrate()
       if (!isJobWatched(job.id)) announce(job)
     }
-    previous.current = new Map(jobs.map((job) => [job.id, job]))
+    // Merged, not replaced: a failed poll answers an empty list and must not erase what was running.
+    for (const job of jobs) previous.current.set(job.id, job)
   }, [jobs])
 
   return null

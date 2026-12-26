@@ -1,6 +1,9 @@
 import { test } from '@japa/runner'
 import { parseRecipeDraftsJson } from '#domain/recipe/recipe-draft-parser'
-import { RecipeGenerationParseError } from '#domain/recipe/recipe-generation.errors'
+import {
+  RecipeGenerationEmptyError,
+  RecipeGenerationParseError,
+} from '#domain/recipe/recipe-generation.errors'
 
 const VALID_JSON = JSON.stringify([
   {
@@ -54,7 +57,7 @@ test.group('parseRecipeDraftsJson', () => {
   })
 
   test('throws RecipeGenerationParseError on an empty array', ({ assert }) => {
-    assert.throws(() => parseRecipeDraftsJson('[]'), RecipeGenerationParseError)
+    assert.throws(() => parseRecipeDraftsJson('[]'), RecipeGenerationEmptyError)
   })
 
   test('rejects a recipe whose fields are present but empty — a failed generation, not a recipe', ({

@@ -26,7 +26,7 @@ test('shows the running job, with photo progress for a fridge scan, and opens th
   expect(screen.getByText('Analyse du frigo')).toBeTruthy()
   expect(screen.getByText('3/5')).toBeTruthy()
 
-  fireEvent.press(screen.getByTestId('active-job-pill'))
+  await fireEvent.press(screen.getByTestId('active-job-pill'))
   expect(router.push).toHaveBeenCalledWith('/tasks')
 })
 

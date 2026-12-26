@@ -23,6 +23,7 @@ export function OffersSection({ content }: { content: LandingContent }) {
     <section id="demarrer" aria-labelledby="offers-title" className="mx-auto max-w-7xl scroll-mt-8 px-5 py-24 sm:px-8">
       <div className="relative mx-auto max-w-4xl text-center">
         <img
+          loading="lazy"
           src={illustrationSrc('carrot')}
           alt=""
           width={80}
@@ -30,6 +31,7 @@ export function OffersSection({ content }: { content: LandingContent }) {
           className="pointer-events-none absolute -top-10 left-0 hidden size-20 -rotate-12 md:block"
         />
         <img
+          loading="lazy"
           src={illustrationSrc('receipt')}
           alt=""
           width={72}
@@ -60,6 +62,7 @@ export function OffersSection({ content }: { content: LandingContent }) {
             style={{ background: 'radial-gradient(45% 60% at 100% 0%, rgb(255 138 61 / 0.4), transparent)' }}
           />
           <img
+            loading="lazy"
             src={illustrationSrc('shopping-cart')}
             alt=""
             width={136}
@@ -88,6 +91,7 @@ export function OffersSection({ content }: { content: LandingContent }) {
                 {stores.playStore && (
                   <a href={stores.playStore} className="block w-fit max-w-full p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                     <img
+                      loading="lazy"
                       src={`/badges/google-play-${content.locale}.png`}
                       alt={ui.offers.playStore}
                       width={478}

@@ -1,11 +1,23 @@
 import { test } from '@japa/runner'
 import { ImportProducts } from '#application/fridge/import-products.use-case'
-import { FakeProductRepository, FIXED_CLOCK, SEQUENTIAL_IDS } from './fakes.js'
+import type { ScanImport } from '#domain/job/interfaces/scan-import-repository.interface'
+import { FIXED_CLOCK, SEQUENTIAL_IDS } from './fakes.js'
+
+function fakeImports(draftIsPending = true) {
+  const saved: ScanImport[] = []
+  return {
+    saved,
+    save: async (scanImport: ScanImport) => {
+      if (draftIsPending) saved.push(scanImport)
+      return draftIsPending
+    },
+  }
+}
 
 test.group('ImportProducts', () => {
   test('creates a product per item with no receipt and no price', async ({ assert }) => {
-    const products = new FakeProductRepository()
-    const useCase = new ImportProducts(products, SEQUENTIAL_IDS('p'), FIXED_CLOCK)
+    const imports = fakeImports()
+    const useCase = new ImportProducts(imports, SEQUENTIAL_IDS('p'), FIXED_CLOCK)
 
     const result = await useCase.execute({
       householdId: 'h_1',
@@ -38,12 +50,12 @@ test.group('ImportProducts', () => {
       assert.equal(product.householdId, 'h_1')
     }
     assert.equal(result.value.products[1]?.category, 'Non catégorisé')
-    assert.equal(products.products.size, 2)
+    assert.lengthOf(imports.saved[0]?.products ?? [], 2)
   })
 
   test('fails validation on an invalid location without writing anything', async ({ assert }) => {
-    const products = new FakeProductRepository()
-    const useCase = new ImportProducts(products, SEQUENTIAL_IDS('p'), FIXED_CLOCK)
+    const imports = fakeImports()
+    const useCase = new ImportProducts(imports, SEQUENTIAL_IDS('p'), FIXED_CLOCK)
 
     const result = await useCase.execute({
       householdId: 'h_1',
@@ -60,6 +72,13 @@ test.group('ImportProducts', () => {
     })
 
     assert.isFalse(result.ok)
-    assert.equal(products.products.size, 0)
+    assert.lengthOf(imports.saved, 0)
+  })
+
+  test('refuses a draft someone already imported', async ({ assert }) => {
+    const useCase = new ImportProducts(fakeImports(false), SEQUENTIAL_IDS('p'), FIXED_CLOCK)
+    const result = await useCase.execute({ householdId: 'h_1', draftId: 'd_1', items: [] })
+    assert.isFalse(result.ok)
+    if (!result.ok) assert.equal(result.error, 'draft_not_found')
   })
 })

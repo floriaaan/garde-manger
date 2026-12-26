@@ -9,6 +9,7 @@ import { parseReceiptDraftJson } from '#domain/receipt/receipt-draft-parser'
 import { ReceiptExtractionUnavailableError } from '#domain/receipt/receipt-extraction.errors'
 import { buildReceiptExtractionPrompt } from '#domain/receipt/receipt-extraction-prompt'
 import { logAiAdapterFailure } from './log-ai-adapter-failure.js'
+import { toAiProviderCallError } from './to-ai-provider-call-error.js'
 
 export class OpenAiReceiptExtractionAdapter implements ReceiptExtractionPort {
   constructor(private readonly apiKey: string) {}
@@ -16,6 +17,7 @@ export class OpenAiReceiptExtractionAdapter implements ReceiptExtractionPort {
   async extract(
     { buffer, contentType }: ReceiptFile,
     language: AiLanguage = 'fr',
+    signal?: AbortSignal,
   ): Promise<ReceiptDraft> {
     if (!this.apiKey) throw new ReceiptExtractionUnavailableError('openai')
 
@@ -30,50 +32,56 @@ export class OpenAiReceiptExtractionAdapter implements ReceiptExtractionPort {
       // model sees it), so a scanned ticket takes that route and a photo
       // keeps the call this adapter always made.
       if (isPdf) {
-        const response = await client.responses.create({
-          model: 'gpt-4o-mini',
-          input: [
-            {
-              role: 'user',
-              content: [
-                { type: 'input_text', text: buildReceiptExtractionPrompt(language) },
-                {
-                  type: 'input_file',
-                  filename: 'receipt.pdf',
-                  file_data: `data:${contentType};base64,${buffer.toString('base64')}`,
-                },
-              ],
-            },
-          ],
-        })
+        const response = await client.responses.create(
+          {
+            model: 'gpt-4o-mini',
+            input: [
+              {
+                role: 'user',
+                content: [
+                  { type: 'input_text', text: buildReceiptExtractionPrompt(language) },
+                  {
+                    type: 'input_file',
+                    filename: 'receipt.pdf',
+                    file_data: `data:${contentType};base64,${buffer.toString('base64')}`,
+                  },
+                ],
+              },
+            ],
+          },
+          { signal },
+        )
         text = response.output_text ?? ''
       } else {
-        const response = await client.chat.completions.create({
-          model: 'gpt-4o-mini',
-          messages: [
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: buildReceiptExtractionPrompt(language) },
-                {
-                  type: 'image_url',
-                  image_url: { url: `data:${contentType};base64,${buffer.toString('base64')}` },
-                },
-              ],
-            },
-          ],
-        })
+        const response = await client.chat.completions.create(
+          {
+            model: 'gpt-4o-mini',
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  { type: 'text', text: buildReceiptExtractionPrompt(language) },
+                  {
+                    type: 'image_url',
+                    image_url: { url: `data:${contentType};base64,${buffer.toString('base64')}` },
+                  },
+                ],
+              },
+            ],
+          },
+          { signal },
+        )
         text = response.choices[0]?.message.content ?? ''
       }
     } catch (error) {
       logAiAdapterFailure('receipt-extraction', 'openai', error)
-      throw error
+      throw toAiProviderCallError('openai', error)
     }
 
     try {
       return parseReceiptDraftJson(text)
     } catch (error) {
-      logAiAdapterFailure('receipt-extraction', 'openai', error, text.slice(0, 500))
+      logAiAdapterFailure('receipt-extraction', 'openai', error, { answer: text })
       throw error
     }
   }

@@ -5,6 +5,7 @@ import type {
   HomeAssistantClient,
   HomeAssistantConnection,
 } from '#domain/home-assistant/interfaces/home-assistant-client.interface'
+import type { HostPolicy } from '#domain/home-assistant/interfaces/host-policy.interface'
 import type { IdGenerator } from '#domain/shared/id-generator.interface'
 import type { Clock } from '#domain/shared/clock.interface'
 import type { TodoItem } from '#domain/home-assistant/todo-item'
@@ -43,6 +44,7 @@ export class SyncShoppingList implements UseCase<
     private readonly client: HomeAssistantClient,
     private readonly idGenerator: IdGenerator,
     private readonly clock: Clock,
+    private readonly hostPolicy: HostPolicy,
   ) {}
 
   async execute(
@@ -59,6 +61,13 @@ export class SyncShoppingList implements UseCase<
       token: link.token,
     }
     const now = this.clock.now()
+
+    // A link saved before the policy changed must not outlive it.
+    if (!this.hostPolicy.isAllowed(link.instanceUrl)) {
+      link.recordFailure('host_not_allowed', now)
+      await this.links.save(link)
+      return Result.err('host_not_allowed')
+    }
 
     const haItemsResult = await this.client.listItems(connection, entityId)
     if (!haItemsResult.ok) {
@@ -127,8 +136,7 @@ export class SyncShoppingList implements UseCase<
           // uid is dead — calling push() here would call update_item against
           // it and fail. Just clear it; pass 2 may re-adopt it by name, and
           // pass 3 re-adds it to HA if not.
-          item.markSynced(null, now)
-          await this.items.save(item)
+          await this.saveSynced(item, () => item.markSynced(null, now))
         } else {
           await this.items.delete(item.id)
         }
@@ -140,11 +148,9 @@ export class SyncShoppingList implements UseCase<
 
       if (direction === 'push' || (direction === 'two_way' && dirty)) {
         await this.push(connection, entityId, item)
-        item.markSynced(uid, now)
-        await this.items.save(item)
+        await this.saveSynced(item, () => item.markSynced(uid, now))
       } else {
-        this.adopt(item, haItem, now)
-        await this.items.save(item)
+        await this.saveSynced(item, () => this.adopt(item, haItem, now))
       }
     }
   }
@@ -163,9 +169,17 @@ export class SyncShoppingList implements UseCase<
       )
       if (!match) continue
       claimed.add(match.uid)
-      item.markSynced(match.uid, now)
-      await this.items.save(item)
+      // Same name, but perhaps ticked here since: still to be sent, not overwritten.
+      const syncedAt = sameContent(item, match) ? now : null
+      await this.saveSynced(item, () => item.markSynced(match.uid, syncedAt))
     }
+  }
+
+  /** The calls to Home Assistant take time: an edit made meanwhile must survive. */
+  private async saveSynced(item: ShoppingItem, change: () => void): Promise<void> {
+    const readAt = item.updatedAt
+    change()
+    await this.items.saveSynced(item, readAt)
   }
 
   private async importFromHomeAssistant(
@@ -181,7 +195,7 @@ export class SyncShoppingList implements UseCase<
       id: this.idGenerator.next(),
       householdId,
       name: haItem.summary,
-      quantity: parseQuantity(haItem.description),
+      quantity: parseQuantity(haItem.description) ?? defaultQuantity(),
       source: sourceResult.value,
       createdAt: now,
     })
@@ -213,11 +227,17 @@ export class SyncShoppingList implements UseCase<
   }
 
   private adopt(item: ShoppingItem, haItem: TodoItem, now: Date): void {
+    // Unchanged there: rewriting it would look like an edit to the app.
+    if (item.name === haItem.summary && sameContent(item, haItem)) {
+      item.markSynced(haItem.uid, now)
+      return
+    }
     item.adoptFromHomeAssistant(
       {
         name: haItem.summary,
         checked: haItem.status === 'completed',
-        quantity: parseQuantity(haItem.description),
+        // Several lists store no description: keep the quantity known here.
+        quantity: parseQuantity(haItem.description) ?? item.quantity,
       },
       haItem.uid,
       now,
@@ -233,10 +253,18 @@ function formatQuantity(quantity: Quantity): string {
   return `${quantity.amount} ${quantity.unit}`
 }
 
+/** Whether both sides agree, names apart. A description that holds no quantity says nothing. */
+function sameContent(item: ShoppingItem, haItem: TodoItem): boolean {
+  const quantity = parseQuantity(haItem.description)
+  return (
+    item.checked === (haItem.status === 'completed') &&
+    (quantity === null || formatQuantity(quantity) === formatQuantity(item.quantity))
+  )
+}
+
 /** `description` is Home Assistant's free-text field — best-effort parse of
- * "<amount> <unit>"; anything else (or no description at all) falls back to
- * a default quantity rather than failing the import (design §4). */
-function parseQuantity(description: string | null): Quantity {
+ * "<amount> <unit>"; anything else (or no description at all) is `null`. */
+function parseQuantity(description: string | null): Quantity | null {
   const match = description?.trim().match(/^(\d+)\s+(.+)$/)
   const amount = match?.[1]
   const unit = match?.[2]
@@ -244,6 +272,11 @@ function parseQuantity(description: string | null): Quantity {
     const parsed = Quantity.create(Number(amount), unit)
     if (parsed.ok) return parsed.value
   }
+  return null
+}
+
+/** For an item written in Home Assistant without a quantity (design §4). */
+function defaultQuantity(): Quantity {
   const fallback = Quantity.create(1, 'pièce')
   if (!fallback.ok) throw new Error('unreachable: default quantity is always valid')
   return fallback.value

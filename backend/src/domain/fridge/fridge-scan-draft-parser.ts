@@ -1,5 +1,6 @@
 import type { FridgeScanDraft, FridgeScanDraftItem } from './fridge-scan-draft.js'
 import type { LocationValue } from './location.vo.js'
+import { extractJsonBlock, readQuantity, readShelfLife } from '../shared/ai-answer.js'
 // Reused as-is rather than duplicated under `domain/fridge` — same parse
 // failure, same "AI response was not usable" meaning, whether it's a
 // receipt or a fridge photo. Renaming them into generic errors here would
@@ -12,28 +13,15 @@ interface RawFridgeScanDraft {
 
 const VALID_LOCATIONS: readonly LocationValue[] = ['fridge', 'freezer', 'pantry']
 
-/** Models sometimes wrap JSON in a ```json fenced block despite instructions — strip it. */
-function extractJsonBlock(text: string): string {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/)
-  return fenced?.[1] ? fenced[1].trim() : text.trim()
-}
-
-function parseItem(item: unknown, index: number): FridgeScanDraftItem {
-  if (typeof item !== 'object' || item === null) {
-    throw new ReceiptExtractionParseError(`item ${index} is not an object`)
-  }
+/** `null` for a line the member could not import anyway: no name, no usable quantity. */
+function parseItem(item: unknown): FridgeScanDraftItem | null {
+  if (typeof item !== 'object' || item === null) return null
   const record = item as Record<string, unknown>
-  if (
-    typeof record.name !== 'string' ||
-    typeof record.quantity !== 'number' ||
-    typeof record.unit !== 'string'
-  ) {
-    throw new ReceiptExtractionParseError(`item ${index} is missing required fields`)
-  }
+  const measured = readQuantity(record.quantity, record.unit)
+  if (typeof record.name !== 'string' || record.name.trim().length === 0 || !measured) return null
   return {
-    name: record.name,
-    quantity: record.quantity,
-    unit: record.unit,
+    name: record.name.trim(),
+    ...measured,
     category: typeof record.category === 'string' ? record.category : null,
     // An unrecognized location degrades to "fridge" rather than failing the
     // whole photo — the field is editable in review either way, and it's
@@ -41,12 +29,7 @@ function parseItem(item: unknown, index: number): FridgeScanDraftItem {
     location: VALID_LOCATIONS.includes(record.location as LocationValue)
       ? (record.location as LocationValue)
       : 'fridge',
-    expiresInDays:
-      typeof record.expiresInDays === 'number' &&
-      Number.isFinite(record.expiresInDays) &&
-      record.expiresInDays >= 0
-        ? Math.round(record.expiresInDays)
-        : null,
+    expiresInDays: readShelfLife(record.expiresInDays),
   }
 }
 
@@ -56,17 +39,20 @@ function parseItem(item: unknown, index: number): FridgeScanDraftItem {
  * adapters, mirrors `receipt-draft-parser.ts`.
  */
 export function parseFridgeScanDraftJson(text: string): FridgeScanDraft {
-  const jsonText = extractJsonBlock(text)
-  let raw: RawFridgeScanDraft
+  let raw: RawFridgeScanDraft | null
   try {
-    raw = JSON.parse(jsonText)
+    raw = JSON.parse(extractJsonBlock(text))
   } catch {
     throw new ReceiptExtractionParseError('AI response was not valid JSON')
   }
 
-  if (!Array.isArray(raw.items)) {
+  if (!Array.isArray(raw?.items)) {
     throw new ReceiptExtractionParseError('AI response is missing required fridge-scan fields')
   }
+  const items = raw.items.map(parseItem).filter((item) => item !== null)
+  if (items.length === 0 && raw.items.length > 0) {
+    throw new ReceiptExtractionParseError('AI response has no usable fridge-scan line')
+  }
 
-  return { items: raw.items.map(parseItem) }
+  return { items }
 }

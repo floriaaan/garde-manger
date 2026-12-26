@@ -48,6 +48,22 @@ export function isBehindAnother(job: Job, jobs: Job[]): boolean {
   return job.status === 'queued' && jobs.some((other) => other.id !== job.id && other.status === 'running')
 }
 
+/** The AI service's own failures, in the member's language; `null` for any other cause. */
+export function aiFailureMessage(type: string | undefined): string | null {
+  switch (type) {
+    case 'provider_busy':
+      return t('job.ai_service_busy')
+    case 'provider_rejected':
+      return t('job.ai_service_rejected')
+    case 'ai_timeout':
+      return t('job.ai_service_timeout')
+    case 'no_recipe_found':
+      return t('job.no_recipe_found')
+    default:
+      return null
+  }
+}
+
 /** What went wrong and what to do about it — the backend message stays a fallback, it is not written for members. */
 export function failureMessage(job: Job): string {
   switch (job.error?.type) {
@@ -61,9 +77,9 @@ export function failureMessage(job: Job): string {
       return t('job.this_ai_provider_can_t_read_pdfs_try_a_photo')
     default:
       // A recipe generation has no photo to blame — it failed on the ask.
-      return job.kind === 'recipe_generation'
+      return aiFailureMessage(job.error?.type) ?? (job.kind === 'recipe_generation'
         ? t('job.try_again_or_ask_for_something_simpler', { value1: outcomeMessage(job) })
-        : t('job.try_again_or_retake_the_photo_if_it_s_blurry', { value1: outcomeMessage(job) })
+        : t('job.try_again_or_retake_the_photo_if_it_s_blurry', { value1: outcomeMessage(job) }))
   }
 }
 

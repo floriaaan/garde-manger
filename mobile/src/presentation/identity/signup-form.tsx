@@ -1,7 +1,6 @@
 import { useTranslation } from '../../i18n/index.js'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Platform, View, useWindowDimensions, type TextInputInstance } from 'react-native'
-import zxcvbn from 'zxcvbn'
 import { Text, XStack, YStack } from '../shared/tamagui-typed.js'
 import { useSoftPalette } from '../dashboard/soft-palette.js'
 import { useSignUpMutation } from '../../application/identity/sign-up.mutation.js'
@@ -13,6 +12,7 @@ import { AuthButton } from './auth-button.js'
 import { AuthError } from './auth-error.js'
 import { AuthField } from './auth-field.js'
 import { AuthPasswordField } from './auth-password-field.js'
+import { usePasswordStrength } from './use-password-strength.js'
 
 export function SignupForm({ onSuccess }: { onSuccess: () => void }) {
   const { t } = useTranslation()
@@ -39,10 +39,7 @@ export function SignupForm({ onSuccess }: { onSuccess: () => void }) {
   const trimmedEmail = email.trim()
   // Not password.trim() — see login-form.tsx's own note.
   const canSubmit = trimmedName.length > 0 && trimmedEmail.length > 0 && password.length >= 8 && password.length <= 128
-  const strength = useMemo(
-    () => password ? zxcvbn(password.slice(0, 100), [trimmedName, trimmedEmail]).score : 0,
-    [password, trimmedName, trimmedEmail],
-  )
+  const strength = usePasswordStrength(password, trimmedName, trimmedEmail)
   const strengthLabels = [t('identity.very_weak'), t('identity.weak'), t('identity.fair'), t('identity.good'), t('identity.very_good')]
   const strengthColors = [palette.expired, palette.expired, palette.soon, palette.fresh, palette.fresh]
 
@@ -108,7 +105,7 @@ export function SignupForm({ onSuccess }: { onSuccess: () => void }) {
       </View>
       {!compactForm || field === 'password' ? <>
       <Text fontSize={12} fontWeight="600" color={palette.inkSecondary}>{t('identity.between_8_and_128_characters')}</Text>
-      <AuthKeyboardAccessory>{password ? (
+      <AuthKeyboardAccessory>{password && strength !== null ? (
         <YStack gap="$1" accessibilityLabel={t('identity.password_strength', { value1: strengthLabels[strength] })}>
           <XStack gap="$1">
             {[0, 1, 2, 3, 4].map((segment) => (

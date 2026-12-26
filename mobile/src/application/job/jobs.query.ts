@@ -23,10 +23,20 @@ export function useJobsQuery(
   })
 }
 
-/** Read from the list rather than its own request: one poll serves every watcher. */
-export function useJobQuery(jobId: string | undefined): UseQueryResult<Job | null> {
+/**
+ * Read from the list rather than its own request: one poll serves every watcher.
+ * A failed poll answers an empty list, which reads as "no active job" and would
+ * stop the polling for good: `pollWhileMissing` keeps looking for the job instead.
+ */
+export function useJobQuery(
+  jobId: string | undefined,
+  { pollWhileMissing = false }: { pollWhileMissing?: boolean } = {},
+): UseQueryResult<Job | null> {
   return useHouseholdDomainQuery<Job[], Job | null>(JOBS_KEY, (connector) => connector.getJobs(), {
-    refetchInterval: pollWhileActive,
+    refetchInterval: (query) => {
+      const missing = Boolean(jobId) && !query.state.data?.some((job) => job.id === jobId)
+      return pollWhileMissing && missing ? POLL_MS : pollWhileActive(query)
+    },
     select: (jobs: Job[]) => jobs.find((job) => job.id === jobId) ?? null,
   })
 }

@@ -16,7 +16,7 @@ export interface JobInput {
   language?: AiLanguage
   imageKeys?: string[]
   prompt?: string
-  /** Fridge scans consume one quota unit; keep this across full and partial retries. */
+  /** A task consumes one quota unit, whatever its photos and retries: set once an answer was counted. */
   aiUsageRecorded?: boolean
 }
 
@@ -153,6 +153,11 @@ export class Job {
     this.props.progress = { ...this.props.progress, done: 0, failed: [] }
   }
 
+  /** The result points at nothing any more: the next run starts from scratch. */
+  forgetResult(): void {
+    this.props.result = null
+  }
+
   recordUnit(index: number, ok: boolean): void {
     const { progress } = this.props
     const failed = progress.failed.filter((i) => i !== index)
@@ -161,6 +166,11 @@ export class Job {
     } else {
       this.props.progress = { ...progress, failed: [...failed, index].sort((a, b) => a - b) }
     }
+  }
+
+  /** Still working on it: pushes back the moment the queue takes the job for abandoned. */
+  renewLease(now: Date): void {
+    this.props.lockedAt = now
   }
 
   succeed(result: JobResult, now: Date): void {

@@ -25,7 +25,7 @@ function renderReceipts(connector = new FakeFridgeConnector()) {
 }
 
 test('lists the receipts the foyer has imported', async () => {
-  renderReceipts()
+  await renderReceipts()
 
   await waitFor(() => expect(screen.getByText('Carrefour')).toBeTruthy())
 })
@@ -34,11 +34,11 @@ test('an empty history offers the scanner instead of ending the walk', async () 
   const connector = new FakeFridgeConnector()
   jest.spyOn(connector, 'getReceipts').mockResolvedValue([])
 
-  renderReceipts(connector)
+  await renderReceipts(connector)
 
   await waitFor(() => expect(screen.getByTestId('receipts-empty-scan')).toBeTruthy())
 
-  fireEvent.press(screen.getByTestId('receipts-empty-scan'))
+  await fireEvent.press(screen.getByTestId('receipts-empty-scan'))
 
   expect(router.push).toHaveBeenCalledWith('/scanner')
 })
@@ -47,7 +47,7 @@ test('an unreadable history says so instead of reporting zero tickets', async ()
   const connector = new FakeFridgeConnector()
   jest.spyOn(connector, 'getReceipts').mockRejectedValue(new Error('network'))
 
-  renderReceipts(connector)
+  await renderReceipts(connector)
 
   await waitFor(() => expect(screen.getByTestId('receipts-retry')).toBeTruthy())
 

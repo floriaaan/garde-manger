@@ -21,14 +21,15 @@ ENV NODE_ENV=production APP_BUILD=$APP_BUILD
 RUN npm uninstall -g npm && rm -rf /root/.npm
 RUN addgroup -S gardemanger && adduser -S gardemanger -G gardemanger
 WORKDIR /app
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/backend/node_modules ./backend/node_modules
-COPY --from=build /app/backend/build ./backend/build
-COPY --from=build /app/backend/package.json ./backend/package.json
-COPY backend/docker-entrypoint.sh ./docker-entrypoint.sh
+COPY --from=build --chown=gardemanger:gardemanger /app/node_modules ./node_modules
+COPY --from=build --chown=gardemanger:gardemanger /app/backend/node_modules ./backend/node_modules
+COPY --from=build --chown=gardemanger:gardemanger /app/backend/build ./backend/build
+COPY --from=build --chown=gardemanger:gardemanger /app/backend/package.json ./backend/package.json
+COPY --chown=gardemanger:gardemanger --chmod=755 backend/docker-entrypoint.sh ./docker-entrypoint.sh
 # /app/data is the storage volume's mount point: created here so the volume
-# inherits the non-root owner instead of root.
-RUN chmod +x ./docker-entrypoint.sh && mkdir -p /app/data/storage && chown -R gardemanger:gardemanger /app
+# inherits the non-root owner instead of root. The files above get their owner as
+# they are copied: changing it afterwards would store every one of them twice.
+RUN mkdir -p /app/data/storage && chown -R gardemanger:gardemanger /app/data
 USER gardemanger
 WORKDIR /app/backend/build
 EXPOSE 3333

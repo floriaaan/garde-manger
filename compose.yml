@@ -23,13 +23,17 @@ services:
       timeout: 5s
       retries: 10
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      # This machine only: the backend reaches the database over the internal network.
+      - '${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432'
     networks:
       - internal
 
   backend:
     image: ${BACKEND_IMAGE:-ghcr.io/floriaaan/garde-manger-backend:main}
     restart: unless-stopped
+    # Longer than the 30 s the backend gives a running AI task to finish: without it
+    # Docker cuts the task after 10 s, and it only starts again once its lease expires.
+    stop_grace_period: 40s
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
@@ -47,9 +51,10 @@ services:
       DB_USER: ${POSTGRES_USER:-garde_manger}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-garde_manger}
       DB_DATABASE: ${POSTGRES_DB:-garde_manger}
-      # `exp://` lets Expo Go sign in, `gardemanger://` the installed app:
+      # `gardemanger://` lets the installed app sign in. Add `exp://` only while someone
+      # uses Expo Go: it trusts any project opened in it.
       # better-auth's expo plugin only trusts them by itself in development.
-      CORS_ORIGIN: ${CORS_ORIGIN:-exp://,gardemanger://}
+      CORS_ORIGIN: ${CORS_ORIGIN:-gardemanger://}
       POCKETID_ISSUER_URL: ${POCKETID_ISSUER_URL:-}
       POCKETID_CLIENT_ID: ${POCKETID_CLIENT_ID:-}
       POCKETID_CLIENT_SECRET: ${POCKETID_CLIENT_SECRET:-}
@@ -108,6 +113,12 @@ services:
       INSTANCE_NAME: ${INSTANCE_NAME:-}
       AI_QUOTA_FREE: ${AI_QUOTA_FREE:-5}
       AI_QUOTA_SUBSCRIBED: ${AI_QUOTA_SUBSCRIBED:-150}
+      AI_QUOTA_EXEMPT_HOUSEHOLD_IDS: ${AI_QUOTA_EXEMPT_HOUSEHOLD_IDS:-}
+      # AI task queue (cf. docs/adr/0016)
+      JOB_WORKER_ENABLED: ${JOB_WORKER_ENABLED:-true}
+      JOB_MAX_CONCURRENCY: ${JOB_MAX_CONCURRENCY:-2}
+      JOB_UNIT_TIMEOUT_MS: ${JOB_UNIT_TIMEOUT_MS:-120000}
+      SCAN_DRAFT_TTL_HOURS: ${SCAN_DRAFT_TTL_HOURS:-48}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STRIPE_PRICE_ID: ${STRIPE_PRICE_ID:-}

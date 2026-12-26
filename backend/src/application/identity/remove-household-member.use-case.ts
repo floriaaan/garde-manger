@@ -1,5 +1,7 @@
 import type { UseCase } from '#application/shared/use-case'
 import type { HouseholdRepository } from '#domain/identity/interfaces/household-repository.interface'
+import type { IdGenerator } from '#domain/shared/id-generator.interface'
+import { InviteCode } from '#domain/identity/invite-code.vo'
 import { Result } from '#domain/shared/result'
 import type { Result as ResultType } from '#domain/shared/result'
 
@@ -15,7 +17,10 @@ export class RemoveHouseholdMember implements UseCase<
   RemoveHouseholdMemberInput,
   ResultType<void, RemoveHouseholdMemberError>
 > {
-  constructor(private readonly households: HouseholdRepository) {}
+  constructor(
+    private readonly households: HouseholdRepository,
+    private readonly idGenerator: IdGenerator,
+  ) {}
 
   async execute(
     input: RemoveHouseholdMemberInput,
@@ -27,6 +32,8 @@ export class RemoveHouseholdMember implements UseCase<
     const removed = household.removeMember(input.targetUserId)
     if (!removed.ok) return Result.err(removed.error)
 
+    // They know the current code: with it, they could walk straight back in.
+    household.regenerateInviteCode(InviteCode.generate(this.idGenerator))
     await this.households.save(household)
     return Result.ok(undefined)
   }

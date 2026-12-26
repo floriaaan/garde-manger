@@ -1,11 +1,13 @@
 export const MAX_ATTEMPTS = 3
 const BASE_DELAY_MS = 10_000
 
-/** No retry fixes a missing credential or a spent quota — they fail on the first attempt. */
+/** The same call would fail the same way: a missing or refused credential, a spent quota, an empty answer. */
 const FATAL: readonly string[] = [
   'provider_not_configured',
+  'provider_rejected',
   'ai_quota_exceeded',
   'unsupported_format',
+  'no_recipe_found',
 ]
 
 /** `null` = give up. Otherwise the date of the next attempt (10 s, then 20 s, then give up). */
@@ -16,4 +18,9 @@ export function nextAttemptAt(errorType: string, attempts: number, now: Date): D
 
 export function isFatal(errorType: string): boolean {
   return FATAL.includes(errorType)
+}
+
+/** The next photo would get the same answer. A refusal may be about one photo only. */
+export function concernsEveryPhoto(errorType: string): boolean {
+  return errorType === 'provider_not_configured' || errorType === 'ai_quota_exceeded'
 }

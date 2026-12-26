@@ -50,6 +50,10 @@ class FakeSubscriptionPort implements SubscriptionPort {
   async find() {
     return this.existing
   }
+  async revokeForHousehold() {
+    return []
+  }
+
   async revokeForPayer() {
     return []
   }

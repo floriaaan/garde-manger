@@ -1,6 +1,6 @@
 # garde-manger mobile
 
-Expo (SDK 57) app for garde-manger, built with expo-router and TanStack Query.
+Expo (SDK 58) app for garde-manger, built with expo-router and TanStack Query.
 
 ## Setup
 

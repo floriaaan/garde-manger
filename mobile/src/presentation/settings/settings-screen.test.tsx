@@ -66,7 +66,7 @@ test('tapping the account card opens Mon compte', async () => {
 
 test('opens product feedback from an accessible Settings entry', async () => {
   await renderAuthenticated()
-  fireEvent.press(screen.getByRole('button', { name: 'Donner mon avis' }))
+  await fireEvent.press(screen.getByRole('button', { name: 'Donner mon avis' }))
   expect(router.push).toHaveBeenCalledWith('/feedback')
 })
 

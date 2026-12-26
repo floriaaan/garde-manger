@@ -234,6 +234,7 @@ export default class ProductController {
         const importProducts = await resolveBinding(ctx, 'fridge.importProducts')
         const result = await importProducts.execute({
           householdId: ctx.household.id,
+          draftId: draft?.id ?? null,
           items: payload.items.map((item) => ({
             name: item.name,
             quantity: item.quantity,

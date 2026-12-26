@@ -32,7 +32,8 @@ export class StartSubscriptionCheckout implements UseCase<
     const url = await this.billing.createCheckoutUrl({
       householdId: household.id,
       payerUserId: userId,
-      customerId: existing?.stripeCustomerId ?? null,
+      // A Stripe customer holds one person's card, address and invoices: never handed to the next payer.
+      customerId: existing?.payerUserId === userId ? existing.stripeCustomerId : null,
     })
     return Result.ok({ url })
   }

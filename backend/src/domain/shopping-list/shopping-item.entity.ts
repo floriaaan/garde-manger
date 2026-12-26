@@ -100,8 +100,9 @@ export class ShoppingItem extends AggregateRoot<string> {
 
   /** Refreshes the Home Assistant sync bookmark without touching local content
    * or `updatedAt` — passing `null` explicitly clears a stale uid (the item
-   * was re-added to Home Assistant and does not have a new one yet). */
-  markSynced(haUid: string | null, syncedAt: Date): void {
+   * was re-added to Home Assistant and does not have a new one yet). A null
+   * `syncedAt` pairs the two items while their content still differs. */
+  markSynced(haUid: string | null, syncedAt: Date | null): void {
     this.props = { ...this.props, haUid, haSyncedAt: syncedAt }
   }
 

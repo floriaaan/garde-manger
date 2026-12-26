@@ -75,6 +75,19 @@ test.group('HttpHomeAssistantClient', (group) => {
     }
   })
 
+  test('listItems() tells an empty list from one Home Assistant does not know', async ({
+    assert,
+  }) => {
+    const answer = async (service_response: unknown) => {
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ service_response }))) as typeof fetch
+      return new HttpHomeAssistantClient().listItems(connection, 'todo.courses')
+    }
+    assert.deepEqual(await answer({ 'todo.courses': { items: [] } }), { ok: true, value: [] })
+    for (const unknown of [{}, undefined, { 'todo.autre': { items: [] } }, { 'todo.courses': {} }])
+      assert.deepEqual(await answer(unknown), { ok: false, error: 'unexpected_response' })
+  })
+
   test('addItem()/updateItem()/removeItem() succeed on a 200', async ({ assert }) => {
     globalThis.fetch = (async () => new Response('[]')) as typeof fetch
     const client = new HttpHomeAssistantClient()
